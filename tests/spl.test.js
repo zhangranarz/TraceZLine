@@ -242,15 +242,20 @@ test('URL, eCommEndpoint (eComm) and EnterpriseEndpoint (Enterprise) read their 
   assert.strictEqual(`${head} -/spl-banking/a/b - something else`.match(ecomm), null, 'not before other text');
   assert.strictEqual('[SPLHostMessage][x][] -/idm/user/profile/get - [Response]:'.match(ecomm), null, 'eComm only');
 
-  // Enterprise: the path (leading / optional) after a comma or a -, before [Request] / [Response], any case
+  // Enterprise: the /path after a comma or a " - " (a space on both sides), before [Request] / [Response], any case
   const entEp = (line) => line.match(ent)?.groups.EnterpriseEndpoint ?? null;
   assert.strictEqual(entEp('[SPLHostMessage][x][A], /enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), 'enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] -/enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][Android-SPL][49ms] -/idm/user/profile/get - [Response]:'), '/idm/user/profile/get');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A],/enq/a - [Request]:'), '/enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), null, 'the leading / is required');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [Request]:'), '/enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [request]:'), '/enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), null, 'a - needs a space on both sides');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] -/enq/a - [Request]:'), null, 'a - needs a space on both sides');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a -[Request]:'), null, 'also the - before [Request]');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a- [Request]:'), null, 'also the - before [Request]');
+  assert.strictEqual(entEp('[SPLHostMessage][x][Android-SPL][49ms] - /idm/user/profile/get - [Response]:'), '/idm/user/profile/get');
   assert.strictEqual(entEp('[SPLHostMessage] [x]|[u]\n[Android-SPL] - /insights/initInsights - [Request]:'), '/insights/initInsights');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] - enq/a - [RESPONSE]:'), 'enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [RESPONSE]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] /enq/a - [Request]:'), null, 'a space alone before the path: not read');
   assert.strictEqual(entEp(`${head} -/spl-banking/a/b - Request -`), null, 'not before a plain Request');
   assert.strictEqual(entEp('[SPLHostMessage][x][] -/idm/user/profile/get - Request -'), null, 'only before [Request] / [Response]');
@@ -291,12 +296,15 @@ test('DGEEndpoint reads what follows [::, [:a: or [a:b: up to the ]', () => {
   assert.deepStrictEqual(['[::a:b]', '[:x:a.b]', '[x:y:a.b]', '[x:a.b]'].map((t) => t.match(re)?.groups.DGEEndpoint ?? null), ['a:b', 'a.b', 'a.b', null]);
 });
 
-test('URL reads "URL:/path |" and "URL is /path", not a longer word ending in URL', () => {
+test('URL reads "URL:/path |" and "URL is /path" (any case, http(s)://host dropped), not a longer word ending in URL', () => {
   const line = spl.generate(spl.DEFAULT_CONFIG).split('\n').find((l) => l.includes('(?<URL>'));
-  const re = new RegExp(line.match(/"(.*)"$/)[1]);
+  // (?i) is Splunk's inline flag; JavaScript takes it as the i flag
+  const re = new RegExp(line.match(/"(.*)"$/)[1].replace(/^\(\?i\)/, ''), 'i');
   const url = (s) => s.match(re)?.groups.URL;
   assert.strictEqual(url('URL:/dge-asv/cpm/user/getActive |'), '/dge-asv/cpm/user/getActive');
   assert.strictEqual(url('URL is /dge-asv/cpm/user/getActive '), '/dge-asv/cpm/user/getActive');
+  assert.strictEqual(url('Url: https://idm.example:8443/dge-idm/idm/user/get |'), '/dge-idm/idm/user/get');
+  assert.strictEqual(url('url is http://host/a/b request:'), '/a/b');
   assert.strictEqual(url('redirectURL:/other |'), undefined);
 });
 

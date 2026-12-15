@@ -162,7 +162,7 @@
     });
     // EnterpriseEndpoint saved as one default rule (earlier forms are mapped to it above, with an
     // empty rex): the two rules now (after a comma / after " -").
-    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, ''];
+    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, '', String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s*-\s*\[(?:Request|Response)\]`];
     const ei = out.endpointRules.findIndex((r) => r && r.field === 'EnterpriseEndpoint' && prevEnt.includes(r.rex));
     if (ei >= 0) out.endpointRules.splice(ei, 1, ...clone(DEFAULT_CONFIG.endpointRules.filter((d) => d.layer === 'Enterprise')));
     // EnterpriseEndpoint1 / EnterpriseEndpoint2 saved as the earlier two default rules: the one rule now.
@@ -231,7 +231,12 @@
       out.sessionOrder = clone(DEFAULT_CONFIG.sessionOrder);
     }
     // WS key filter and condition saved with UFWApsect / UFWAspect: Apsect / Aspect now.
-    out.sources.forEach((s) => { if (s && s.filter === '("*WSAppLog*" OR "*UFWApsect*" OR "*UFWAspect*")') s.filter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).filter; });
+    // Saved with an earlier default (no "*IDMAppLog*"): the default now.
+    out.sources.forEach((s) => { if (s && ['("*WSAppLog*" OR "*UFWApsect*" OR "*UFWAspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*Response Body")'].includes(s.filter)) s.filter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).filter; });
+    // URL rex saved as the earlier default (case-sensitive, no http(s)://host): the default now.
+    if (out.urlRex === String.raw`\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)`) out.urlRex = DEFAULT_CONFIG.urlRex;
+    // MS direction filter saved without "Response Body": the default now.
+    out.sources.forEach((s) => { if (s && s.dirFilter === '("request:" OR "RESPONSE from" OR "Response:")') s.dirFilter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).dirFilter; });
     out.layers.forEach((l) => {
       if (l && l.name === 'WS' && l.match === 'match(_raw,"(?i)WSAppLog|UFWApsect|UFWAspect")') l.match = DEFAULT_CONFIG.layers.find((d) => d.name === 'MS').match;
     });

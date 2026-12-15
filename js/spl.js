@@ -20,7 +20,7 @@
     sources: [
       { enabled: true, source: '/var/log/pods/spl-banking-*log', filter: '("[SPLMessage]" OR "[MightyMessage]")', dirFilter: '("- Request -" OR "- Response -")' },
       { enabled: true, source: '/var/log/pods/spl-banking-*log', filter: '("[SPLHostMessage]" OR "[MightyHostMessage]")', dirFilter: '("[Request]" OR "[Response]")' },
-      { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")', dirFilter: '("request:" OR "RESPONSE from" OR "Response:")' },
+      { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*")', dirFilter: '("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")' },
       { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '"<EAI>" "<SvcCode>"', dirFilter: '("Request Message" OR "Response Message")' },
     ],
     // Search terms: 'session' uses the session IDs in terms; 'api' finds the newest event of the
@@ -61,12 +61,12 @@
       // (eComm responses log no direction word).
       { field: 'eCommEndpoint', layer: 'eComm', rex: String.raw`\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)` },
       // Enterprise: the path (leading / optional) after a comma or a -, before [Request] / [Response]
-      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]` },
+      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]` },
     ],
     // Built-in endpoint fields, shown at the top of the Endpoint Rule: DGEEndpoint (MS and Host)
     // and URL (MS). An empty rex uses the default.
     dgeRex: String.raw`\[(?:::|:[^:\]]+:|(?:[^:\]]+:){2})(?<DGEEndpoint>[^\]]+)\]`,
-    urlRex: String.raw`\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)`,
+    urlRex: String.raw`(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)`,
     // sessionId per layer: the session rules of sessionOrder, in that order, else "NA" (no
     // sessionOrder: all rules in list order). One row per layer; fields comma separated.
     sessionOrder: [

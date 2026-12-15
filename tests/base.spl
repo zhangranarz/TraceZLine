@@ -13,8 +13,8 @@
 	OR
 	(
 		source="/var/log/pods/spl-ms-*log"
-		("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")
-		("request:" OR "RESPONSE from" OR "Response:")
+		("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*")
+		("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")
 	)
 	OR
 	(
@@ -57,9 +57,9 @@
     LayerName="MS", coalesce(sidSessionId, sidSessionIdentity, sidWls, "NA"),
     true(),"NA")
 | rex field=_raw "\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)"
-| rex field=_raw "(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]"
+| rex field=_raw "(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]"
 | rex field=_raw "\[(?:::|:[^:\]]+:|(?:[^:\]]+:){2})(?<DGEEndpoint>[^\]]+)\]"
-| rex field=_raw "\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)"
+| rex field=_raw "(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)"
 | rex field=_raw max_match=0 "<SvcCode>(?<SvcCode>[^<]+)</SvcCode>"
 | where LayerName!="Host" OR mvcount(SvcCode)>=1
 | sort 0 _time SortKey

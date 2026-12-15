@@ -41,14 +41,14 @@ function ecommRes(t, sid, p, thread, ms, code = '00000000', desc = 'Success', er
 }
 
 // Enterprise header styles from the sample:
-//   std   [SPLHostMessage][sid][user]...[Android-SPL][12ms] -/path - [Request]:
+//   std   [SPLHostMessage][sid][user]...[Android-SPL][12ms] - /path - [Request]:
 //   split [SPLHostMessage] [sid]|[user]|... then [Android-SPL] - /path - [Request]: on the next line
 //   nosid [SPLHostMessage][VN][12ms] - /path - [Request]:  (sessionId only in the JSON body)
 function entHeader(style, sid, p, ms, dir) {
   if (style === 'split') return `[SPLHostMessage] [${sid}]|[${USER}]|[VN]|[9.14][${trace()}]
 [Android-SPL] - ${p} - [${dir}]:`;
   if (style === 'nosid') return `[SPLHostMessage][VN][${ms}] - ${p} - [${dir}]:`;
-  return `[SPLHostMessage][${sid}][${USER}][VN][9.14][${trace()}][Android-SPL][${ms}] -${p} - [${dir}]:`;
+  return `[SPLHostMessage][${sid}][${USER}][VN][9.14][${trace()}][Android-SPL][${ms}] - ${p} - [${dir}]:`;
 }
 
 function entReq(t, sid, p, thread, txnCode, style = 'std') {
