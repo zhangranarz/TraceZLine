@@ -162,7 +162,7 @@
     });
     // EnterpriseEndpoint saved as one default rule (earlier forms are mapped to it above, with an
     // empty rex): the two rules now (after a comma / after " -").
-    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, '', String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s*-\s*\[(?:Request|Response)\]`];
+    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, '', String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]`];
     const ei = out.endpointRules.findIndex((r) => r && r.field === 'EnterpriseEndpoint' && prevEnt.includes(r.rex));
     if (ei >= 0) out.endpointRules.splice(ei, 1, ...clone(DEFAULT_CONFIG.endpointRules.filter((d) => d.layer === 'Enterprise')));
     // EnterpriseEndpoint1 / EnterpriseEndpoint2 saved as the earlier two default rules: the one rule now.
@@ -235,6 +235,10 @@
     out.sources.forEach((s) => { if (s && ['("*WSAppLog*" OR "*UFWApsect*" OR "*UFWAspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*Response Body")'].includes(s.filter)) s.filter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).filter; });
     // URL rex saved as the earlier default (case-sensitive, no http(s)://host): the default now.
     if (out.urlRex === String.raw`\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)`) out.urlRex = DEFAULT_CONFIG.urlRex;
+    // MS layer condition saved without IDMAppLog: the default now.
+    out.layers.forEach((l) => { if (l && l.name === 'MS' && l.match === 'match(_raw,"(?i)WSAppLog|Apsect|Aspect")') l.match = DEFAULT_CONFIG.layers.find((d) => d.name === 'MS').match; });
+    // MS Response direction rule saved without "Response Body": the default now.
+    out.directions.forEach((d) => { if (d && d.layer === 'MS' && d.direction === 'Response' && d.pattern === '(?i)(RESPONSE from|Response:)') d.pattern = DEFAULT_CONFIG.directions.find((x) => x.layer === 'MS' && x.direction === 'Response').pattern; });
     // MS direction filter saved without "Response Body": the default now.
     out.sources.forEach((s) => { if (s && s.dirFilter === '("request:" OR "RESPONSE from" OR "Response:")') s.dirFilter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).dirFilter; });
     out.layers.forEach((l) => {

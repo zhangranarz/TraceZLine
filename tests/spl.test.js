@@ -25,7 +25,7 @@ test('Layer=case() follows layer number order, LayerName=case() keeps list order
   const out = spl.generate(spl.DEFAULT_CONFIG);
   // one condition per line, then events with no layer are dropped
   assert.ok(out.includes('| eval LayerName=case(match(_raw,"\\[SPLMessage\\]|\\[MightyMessage\\]"),"eComm",\n    match(_raw,"\\[SPLHostMessage\\]|\\[MightyHostMessage\\]"),"Enterprise",\n'));
-  assert.ok(out.includes('"Host",\n    match(_raw,"(?i)WSAppLog|Apsect|Aspect"),"MS")\n| where isnotnull(LayerName)\n'));
+  assert.ok(out.includes('"Host",\n    match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog"),"MS")\n| where isnotnull(LayerName)\n'));
   assert.ok(out.includes('| eval Layer=case(LayerName="eComm",1,\n    LayerName="Enterprise",2,\n    LayerName="MS",2,\n    LayerName="Host",3)\n'));
 });
 
@@ -242,15 +242,16 @@ test('URL, eCommEndpoint (eComm) and EnterpriseEndpoint (Enterprise) read their 
   assert.strictEqual(`${head} -/spl-banking/a/b - something else`.match(ecomm), null, 'not before other text');
   assert.strictEqual('[SPLHostMessage][x][] -/idm/user/profile/get - [Response]:'.match(ecomm), null, 'eComm only');
 
-  // Enterprise: the /path after a comma or a " - " (a space on both sides), before [Request] / [Response], any case
+  // Enterprise: the /path after a comma or a space then -, with " - " (spaces on both sides) before [Request] / [Response], any case
   const entEp = (line) => line.match(ent)?.groups.EnterpriseEndpoint ?? null;
   assert.strictEqual(entEp('[SPLHostMessage][x][A], /enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A],/enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), null, 'the leading / is required');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), null, 'a - needs a space on both sides');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] -/enq/a - [Request]:'), null, 'a - needs a space on both sides');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), null, 'the - before the path needs a space before it');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] -/enq/a - [Request]:'), '/enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A]   -   /enq/a   -   [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a -[Request]:'), null, 'also the - before [Request]');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a- [Request]:'), null, 'also the - before [Request]');
   assert.strictEqual(entEp('[SPLHostMessage][x][Android-SPL][49ms] - /idm/user/profile/get - [Response]:'), '/idm/user/profile/get');
@@ -332,7 +333,7 @@ test('renameMarker: a marker renamed in a source filter is renamed in the layer 
   assert.ok(sid('sidEnterprise').startsWith(String.raw`(?i)(?:\[SPLHostRenamed\]|\[MightyHostMessage\])\[`), sid('sidEnterprise'));
   // wildcards are not copied into the regex
   assert.deepStrictEqual(spl.renameMarker(cfg, '"*WSAppLog*" ("request:")', '"*OPIAppLog*" ("request:")'), ['Layer MS']);
-  assert.strictEqual(cfg.layers.find((l) => l.name === 'MS').match, 'match(_raw,"(?i)OPIAppLog|Apsect|Aspect")');
+  assert.strictEqual(cfg.layers.find((l) => l.name === 'MS').match, 'match(_raw,"(?i)OPIAppLog|Apsect|Aspect|IDMAppLog")');
   // nothing when several terms change, or none
   assert.deepStrictEqual(spl.renameMarker(cfg, '"A" "B"', '"C" "D"'), []);
   assert.deepStrictEqual(spl.renameMarker(cfg, '"A"', '"A" OR "B"'), []);

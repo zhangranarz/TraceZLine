@@ -39,7 +39,7 @@
       { name: 'eComm', match: String.raw`match(_raw,"\[SPLMessage\]|\[MightyMessage\]")`, layer: 1, indent: '', subLayer: 0 },
       { name: 'Enterprise', match: String.raw`match(_raw,"\[SPLHostMessage\]|\[MightyHostMessage\]")`, layer: 2, indent: '> ', subLayer: 0 },
       { name: 'Host', match: String.raw`match(_raw,"<EAI>") AND match(_raw,"<SvcCode>")`, layer: 3, indent: '>>> ', subLayer: 0 },
-      { name: 'MS', match: String.raw`match(_raw,"(?i)WSAppLog|Apsect|Aspect")`, layer: 2, indent: '>> ', subLayer: 1 },
+      { name: 'MS', match: String.raw`match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog")`, layer: 2, indent: '>> ', subLayer: 1 },
     ],
     // rex that extracts the direction word, and an optional raw first case() pair.
     // Optional: a DirWord rex and a first raw case() rule. Not used by default.
@@ -54,14 +54,14 @@
       { layer: 'Host', pattern: '(?i)Request Message', direction: 'Request' },
       { layer: 'Host', pattern: '(?i)Response Message', direction: 'Response' },
       { layer: 'MS', pattern: '(?i)request:', direction: 'Request' },
-      { layer: 'MS', pattern: '(?i)(RESPONSE from|Response:)', direction: 'Response' },
+      { layer: 'MS', pattern: '(?i)(RESPONSE from|Response:|Response Body)', direction: 'Response' },
     ],
     endpointRules: [
       // eComm: -/path - Request-, -/path - Response-, or -/path - then the payload
       // (eComm responses log no direction word).
       { field: 'eCommEndpoint', layer: 'eComm', rex: String.raw`\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)` },
       // Enterprise: the path (leading / optional) after a comma or a -, before [Request] / [Response]
-      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]` },
+      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]` },
     ],
     // Built-in endpoint fields, shown at the top of the Endpoint Rule: DGEEndpoint (MS and Host)
     // and URL (MS). An empty rex uses the default.
