@@ -242,11 +242,12 @@ test('URL, eCommEndpoint (eComm) and EnterpriseEndpoint (Enterprise) read their 
   assert.strictEqual(`${head} -/spl-banking/a/b - something else`.match(ecomm), null, 'not before other text');
   assert.strictEqual('[SPLHostMessage][x][] -/idm/user/profile/get - [Response]:'.match(ecomm), null, 'eComm only');
 
-  // Enterprise: the /path after a comma or a space then -, with " - " (spaces on both sides) before [Request] / [Response], any case
+  // Enterprise: the path (leading / optional) after a comma or a space then -, with " - " (spaces on both sides) before [Request] / [Response], any case
   const entEp = (line) => line.match(ent)?.groups.EnterpriseEndpoint ?? null;
   assert.strictEqual(entEp('[SPLHostMessage][x][A], /enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A],/enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), null, 'the leading / is required');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), 'enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - enq/a - [Request]:'), 'enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), null, 'the - before the path needs a space before it');

@@ -61,7 +61,7 @@
       // (eComm responses log no direction word).
       { field: 'eCommEndpoint', layer: 'eComm', rex: String.raw`\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)` },
       // Enterprise: the path (leading / optional) after a comma or a -, before [Request] / [Response]
-      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]` },
+      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/?[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]` },
     ],
     // Built-in endpoint fields, shown at the top of the Endpoint Rule: DGEEndpoint (MS and Host)
     // and URL (MS). An empty rex uses the default.

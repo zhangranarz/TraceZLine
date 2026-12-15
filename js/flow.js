@@ -336,13 +336,17 @@
       // { layer, api, parent (call or null for App), req, res, orphan: 'response' | 'direction' }.
       const calls = [];
       const stack = [];
+      // The open call in an earlier column that row r belongs to (null: App).
+      const callerOf = (r) => {
+        const open = stack.filter((s) => rankOf(s.row.LayerName) < rankOf(r.LayerName));
+        const mine = norm(r.API);
+        return [...open].reverse().find((s) => related(mine, norm(s.row.API))) || open[open.length - 1] || null;
+      };
       for (const r of rs) {
         const me = alias(r.LayerName);
         const key = r.LayerName + '|' + r.PairKey;
         if (r.Direction === 'Request') {
-          const open = stack.filter((s) => rankOf(s.row.LayerName) < rankOf(r.LayerName));
-          const mine = norm(r.API);
-          const pick = [...open].reverse().find((s) => related(mine, norm(s.row.API))) || open[open.length - 1];
+          const pick = callerOf(r);
           const caller = pick ? pick.who : 'P_App';
           items.push({ t: 'msg', from: caller, to: me, dashed: false, lines: label(r) }, { t: 'act', who: me });
           const call = { layer: r.LayerName, api: r.API, parent: pick ? pick.call : null, req: r, res: null };
@@ -358,7 +362,10 @@
         let idx = -1;
         for (let k = stack.length - 1; k >= 0; k--) if (stack[k].key === key) { idx = k; break; }
         if (idx < 0) {
-          items.push({ t: 'note', who: me, lines: [{ text: 'Response without a request' }, ...label(r, r.ElapsedMs)] });
+          // Still drawn (also with notes off): a dashed return to the open call it belongs to, else App.
+          const pick = callerOf(r);
+          items.push({ t: 'note', who: me, lines: [{ text: 'Response without a request' }] });
+          items.push({ t: 'msg', from: me, to: pick ? pick.who : 'P_App', dashed: true, lines: label(r, r.ElapsedMs) });
           calls.push({ layer: r.LayerName, api: r.API, parent: null, req: null, res: r, orphan: 'response' });
           continue;
         }

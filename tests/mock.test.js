@@ -340,3 +340,17 @@ test('focusRanges: the first request with the API pattern up to its own response
   assert.deepStrictEqual(flow.stepRanges(rows, f).map((x) => `${x.sessionId}:${x.Step}`), ['s1:3', 's1:4', 's1:5', 's1:6', 's1:7', 's1:8', 's2:1', 's2:2']);
   assert.deepStrictEqual(flow.focusRanges(rows, 'eComm', ' '), []);
 });
+
+test('a MS response without its request is still drawn (notes off): a dashed return to the open Enterprise call', () => {
+  const sid = 'aaaaaaaa-0000-4000-8000-000000000006';
+  const at = (ms, line) => `2026-10-26 09:30:00.${ms} [x] INFO\n${line}\n`;
+  const log = at('100', `[SPLHostMessage][${sid}][U][VN][9.14][t][A][] - /enq/customer/portfolio - [Request]:`)
+    + at('200', `WSAppLog | WLS:${sid} | URL:/dge-enq/enq/customer/portfolio | Response Body: {}`)
+    + at('300', `[SPLHostMessage][${sid}][U][VN][9.14][t][A][200ms] - /enq/customer/portfolio - [Response]:`);
+  const rows = flow.run(spl.DEFAULT_CONFIG, [{ name: 'a.log', text: log, anySource: true }], []);
+  assert.deepStrictEqual(rows.map((r) => [r.LayerName, r.Direction]), [['Enterprise', 'Request'], ['MS', 'Response'], ['Enterprise', 'Response']]);
+  const puml = flow.toPlantUml(rows, spl.DEFAULT_CONFIG, { notes: false, elapsed: false });
+  assert.match(puml, /P_MS --> P_Enterprise : \/dge-enq\/enq\/customer\/portfolio/);
+  assert.doesNotMatch(puml, /without a request/);
+  assert.match(flow.toPlantUml(rows, spl.DEFAULT_CONFIG, { notes: true }), /Response without a request/);
+});
