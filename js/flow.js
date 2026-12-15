@@ -15,9 +15,25 @@
 
   // ---------- helpers ----------
 
+  // PCRE possessive quantifiers (x++, x*+, x?+, x{n}+) are not JavaScript: read them as the
+  // plain ones (same matches for the rex patterns used here). Escapes and [...] are skipped.
+  function dropPossessive(s) {
+    let out = '';
+    let inClass = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '\\') { out += c + (s[i + 1] ?? ''); i++; continue; }
+      if (inClass) { if (c === ']') inClass = false; out += c; continue; }
+      if (c === '[') { inClass = true; out += c; if (s[i + 1] === '^') { out += '^'; i++; } if (s[i + 1] === ']') { out += ']'; i++; } continue; }
+      out += c;
+      if ('*+?}'.includes(c) && s[i + 1] === '+') i++;
+    }
+    return out;
+  }
+
   // SPL regex string -> JS RegExp. A leading (?i) becomes the i flag; [^]] is valid PCRE but not JS.
   function rx(src, flags = '') {
-    let s = src.replace(/\\"/g, '"').replace(/\[\^\]\]/g, '[^\\]]');
+    let s = dropPossessive(src.replace(/\\"/g, '"').replace(/\[\^\]\]/g, '[^\\]]'));
     if (s.startsWith('(?i)')) { s = s.slice(4); flags += 'i'; }
     return new RegExp(s, flags);
   }
@@ -186,7 +202,13 @@
         ev.Direction = d ? d.direction : null;
       }
       if (cfg.dropNoDirection && ev.Direction == null) { if (rec) rec.reason = 'Excluded: no Direction (where isnotnull(Direction))'; continue; }
-      for (const ep of cfg.endpointRules) if (ep.rex.trim()) Object.assign(ev, extract(rx(ep.rex), r));
+      for (const ep of cfg.endpointRules) {
+        if (!ep.rex.trim()) continue;
+        Object.assign(ev, extract(rx(ep.rex), r));
+        // "Add /": eval f=if(... substr(f,1,1)!="/","/".f,f)
+        const f = ep.field.trim();
+        if (ep.slash && ev[f] != null && !String(ev[f]).startsWith('/')) ev[f] = '/' + ev[f];
+      }
       for (const sr of cfg.sessionRules) if (sr.rex.trim()) Object.assign(ev, extract(rx(sr.rex), r));
       // sessionId=case(): the session rules of the event's layer in their order, else NA
       const order = spl.sessionOrders(cfg);

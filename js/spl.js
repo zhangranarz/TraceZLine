@@ -60,8 +60,9 @@
       // eComm: -/path - Request-, -/path - Response-, or -/path - then the payload
       // (eComm responses log no direction word).
       { field: 'eCommEndpoint', layer: 'eComm', rex: String.raw`\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)` },
-      // Enterprise: the path (leading / optional) after a comma or a -, before [Request] / [Response]
-      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/?[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]` },
+      // Enterprise: the path after "] -" (leading / optional), before " - [Request]" / " - [Response]";
+      // slash: a path without its leading / gets one (eval after the rex)
+      { field: 'EnterpriseEndpoint', layer: 'Enterprise', rex: String.raw`\]\s*-\s*(?<EnterpriseEndpoint>/?[^\s\[\]]++)\s+-\s+\[(?:Request|Response)\]`, slash: true },
     ],
     // Built-in endpoint fields, shown at the top of the Endpoint Rule: DGEEndpoint (MS and Host)
     // and URL (MS). An empty rex uses the default.
@@ -320,6 +321,15 @@ __INDENT__
     return String(cfg[key] ?? '').trim() || DEFAULT_CONFIG[key];
   }
 
+  // An endpoint rule's rex line; with "Add /" (slash), then an eval that gives a value without
+  // a leading / one.
+  function endpointRexLines(r) {
+    const f = r.field.trim();
+    const out = [`| rex field=_raw "${r.rex.trim()}"`];
+    if (r.slash) out.push(`| eval ${f}=if(isnotnull(${f}) AND substr(${f},1,1)!="/","/".${f},${f})`);
+    return out;
+  }
+
   // The layer searched for the API pattern: apiLayer when it names a layer, else the top layer.
   function apiLayer(cfg) {
     const name = String(cfg.apiLayer ?? '').trim();
@@ -369,7 +379,7 @@ __INDENT__
     out.push(`| eval sessionId=coalesce(${fields.join(', ')})`, '| where isnotnull(sessionId) AND isnotnull(Country)');
     // Endpoint: the layer's endpoint rules (coalesce when there are several), else N/A
     const eps = cfg.endpointRules.filter((r) => r.field.trim() && r.rex.trim() && String(r.layer ?? '').trim() === layer);
-    eps.forEach((r) => out.push(`| rex field=_raw "${r.rex.trim()}"`));
+    eps.forEach((r) => out.push(...endpointRexLines(r)));
     out.push(`| eval Endpoint=coalesce(${eps.map((r) => r.field.trim()).concat('"N/A"').join(',')})`);
     out.push('| sort 0 - _time', '| dedup Country', '| eval EventTime=strftime(_time,"%Y-%m-%d %H:%M:%S.%3N")', '| sort 0 Country', '| table Country EventTime sessionId Endpoint');
     return out.join('\n') + '\n';
@@ -415,7 +425,7 @@ __INDENT__
     // is the API of its layer (API=case(), else N/A); several rules for one layer are combined into
     // <Layer>Endpoint=coalesce(...).
     const eps = cfg.endpointRules.filter((r) => r.field.trim());
-    const endpointRex = eps.filter((r) => r.rex.trim()).map((r) => `| rex field=_raw "${r.rex.trim()}"`);
+    const endpointRex = eps.filter((r) => r.rex.trim()).flatMap(endpointRexLines);
     const byLayer = new Map();
     eps.filter((r) => String(r.layer ?? '').trim()).forEach((r) => {
       const k = r.layer.trim();

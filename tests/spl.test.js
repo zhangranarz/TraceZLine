@@ -217,9 +217,10 @@ test('Flow format: per-layer indent and [?]/[!] direction markers', () => {
 });
 
 test('URL, eCommEndpoint (eComm) and EnterpriseEndpoint (Enterprise) read their line formats', () => {
-  // SPL rex strings use \" for a literal quote; a leading (?i) becomes the JS i flag.
+  // SPL rex strings use \" for a literal quote; a leading (?i) becomes the JS i flag; a PCRE
+  // possessive ++ is read as +.
   const toJs = (rex) => {
-    const src = rex.replace(/\\"/g, '"');
+    const src = rex.replace(/\\"/g, '"').replace(/\+\+/g, '+');
     return src.startsWith('(?i)') ? new RegExp(src.slice(4), 'i') : new RegExp(src);
   };
   const urlLine = spl.generate(spl.DEFAULT_CONFIG).split('\n').find((l) => l.includes('(?<URL>'));
@@ -242,23 +243,32 @@ test('URL, eCommEndpoint (eComm) and EnterpriseEndpoint (Enterprise) read their 
   assert.strictEqual(`${head} -/spl-banking/a/b - something else`.match(ecomm), null, 'not before other text');
   assert.strictEqual('[SPLHostMessage][x][] -/idm/user/profile/get - [Response]:'.match(ecomm), null, 'eComm only');
 
-  // Enterprise: the path (leading / optional) after a comma or a space then -, with " - " (spaces on both sides) before [Request] / [Response], any case
+  // Enterprise: the path (leading / optional) after "]" and a -, with " - " (spaces on both sides)
+  // before [Request] / [Response]; case-sensitive
   const entEp = (line) => line.match(ent)?.groups.EnterpriseEndpoint ?? null;
-  assert.strictEqual(entEp('[SPLHostMessage][x][A], /enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A],/enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A],enq/a - [Request]:'), 'enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] - enq/a - [Request]:'), 'enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A], /enq/a - [Request]:'), null, 'a comma before the path: not read');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - enq/a - [Request]:'), 'enq/a', 'the eval (Add /) makes it /enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [Request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [request]:'), '/enq/a');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), null, 'the - before the path needs a space before it');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [request]:'), null, 'case-sensitive');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A]-/enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] -/enq/a - [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A]   -   /enq/a   -   [Request]:'), '/enq/a');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a -[Request]:'), null, 'also the - before [Request]');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a- [Request]:'), null, 'also the - before [Request]');
   assert.strictEqual(entEp('[SPLHostMessage][x][Android-SPL][49ms] - /idm/user/profile/get - [Response]:'), '/idm/user/profile/get');
   assert.strictEqual(entEp('[SPLHostMessage] [x]|[u]\n[Android-SPL] - /insights/initInsights - [Request]:'), '/insights/initInsights');
-  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [RESPONSE]:'), '/enq/a');
+  assert.strictEqual(entEp('[SPLHostMessage][x][A] - /enq/a - [RESPONSE]:'), null, 'case-sensitive');
   assert.strictEqual(entEp('[SPLHostMessage][x][A] /enq/a - [Request]:'), null, 'a space alone before the path: not read');
+  // Add / (slash): the eval right after the rex, and the same in the simulator
+  const q = spl.generate(spl.DEFAULT_CONFIG);
+  assert.ok(q.includes('(?<EnterpriseEndpoint>/?[^\\s\\[\\]]++)\\s+-\\s+\\[(?:Request|Response)\\]"\n'
+    + '| eval EnterpriseEndpoint=if(isnotnull(EnterpriseEndpoint) AND substr(EnterpriseEndpoint,1,1)!="/","/".EnterpriseEndpoint,EnterpriseEndpoint)\n'));
+  const flow = require('../js/flow.js');
+  const sid = 'aaaaaaaa-0000-4000-8000-000000000007';
+  const apis = flow.run(spl.DEFAULT_CONFIG, [{ name: 'a.log', anySource: true, text:
+    `2026-10-26 09:30:00.100 [x] INFO\n[SPLHostMessage][${sid}][U][VN][9.14][t][A][] - enq/a - [Request]:\n`
+    + `2026-10-26 09:30:00.200 [x] INFO\n[SPLHostMessage][${sid}][U][VN][9.14][t][A][] - /enq/b - [Request]:\n` }], []).map((r) => r.API);
+  assert.deepStrictEqual(apis, ['/enq/a', '/enq/b']);
   assert.strictEqual(entEp(`${head} -/spl-banking/a/b - Request -`), null, 'not before a plain Request');
   assert.strictEqual(entEp('[SPLHostMessage][x][] -/idm/user/profile/get - Request -'), null, 'only before [Request] / [Response]');
   assert.strictEqual('[ENQWSAppLog] [t] - [::dge-enq:enq.a] - RestEndPointUFWAspect: | URL is /a request:'.match(ent), null);

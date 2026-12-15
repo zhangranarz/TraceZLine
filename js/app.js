@@ -42,8 +42,9 @@
         { key: 'field', label: 'Field', placeholder: 'OPIEndpoint', size: 's' },
         { key: 'layer', label: 'Layer', size: 's', list: 'dl-layers' },
         { key: 'rex', label: 'rex', placeholder: '(?<OPIEndpoint>/[^\\s]+)', size: 'l' },
+        { key: 'slash', type: 'checkbox', label: 'Add /' },
       ],
-      blank: () => ({ field: '', layer: '', rex: '' }),
+      blank: () => ({ field: '', layer: '', rex: '', slash: false }),
     },
     sessionRules: {
       fields: [
@@ -162,7 +163,7 @@
     });
     // EnterpriseEndpoint saved as one default rule (earlier forms are mapped to it above, with an
     // empty rex): the two rules now (after a comma / after " -").
-    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, '', String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]`];
+    const prevEnt = [String.raw`(?:\s+-|\s+)(?<EnterpriseEndpoint>/\S+)\s*-\s*\[(?:Request|Response)\]`, '', String.raw`(?i)(?:,\s*|\s*-\s*)(?<EnterpriseEndpoint>/?[^\s\[]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s*-\s*\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s-\s)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s-\s\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]`, String.raw`(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/?[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]`];
     const ei = out.endpointRules.findIndex((r) => r && r.field === 'EnterpriseEndpoint' && prevEnt.includes(r.rex));
     if (ei >= 0) out.endpointRules.splice(ei, 1, ...clone(DEFAULT_CONFIG.endpointRules.filter((d) => d.layer === 'Enterprise')));
     // EnterpriseEndpoint1 / EnterpriseEndpoint2 saved as the earlier two default rules: the one rule now.

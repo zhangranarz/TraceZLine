@@ -57,7 +57,8 @@
     LayerName="MS", coalesce(sidSessionId, sidSessionIdentity, sidWls, "NA"),
     true(),"NA")
 | rex field=_raw "\s*-\s*(?<eCommEndpoint>/\S+)\s*-\s*(?:Request|Response|\{|\r?\n|$)"
-| rex field=_raw "(?i)(?:,\s*|\s+-\s*)(?<EnterpriseEndpoint>/?[^\s\[\]]+)\s+-\s+\[(?:Request|Response)\]"
+| rex field=_raw "\]\s*-\s*(?<EnterpriseEndpoint>/?[^\s\[\]]++)\s+-\s+\[(?:Request|Response)\]"
+| eval EnterpriseEndpoint=if(isnotnull(EnterpriseEndpoint) AND substr(EnterpriseEndpoint,1,1)!="/","/".EnterpriseEndpoint,EnterpriseEndpoint)
 | rex field=_raw "\[(?:::|:[^:\]]+:|(?:[^:\]]+:){2})(?<DGEEndpoint>[^\]]+)\]"
 | rex field=_raw "(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)"
 | rex field=_raw max_match=0 "<SvcCode>(?<SvcCode>[^<]+)</SvcCode>"
