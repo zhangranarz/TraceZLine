@@ -20,7 +20,7 @@
     sources: [
       { enabled: true, source: '/var/log/pods/spl-banking-*log', filter: '("[SPLMessage]" OR "[MightyMessage]")', dirFilter: '("- Request -" OR "- Response -")' },
       { enabled: true, source: '/var/log/pods/spl-banking-*log', filter: '("[SPLHostMessage]" OR "[MightyHostMessage]")', dirFilter: '("[Request]" OR "[Response]")' },
-      { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*")', dirFilter: '("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")' },
+      { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*" OR "*FRAppLog*")', dirFilter: '("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")' },
       { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '"<EAI>" "<SvcCode>"', dirFilter: '("Request Message" OR "Response Message")' },
     ],
     // Search terms: 'session' uses the session IDs in terms; 'api' finds the newest event of the
@@ -39,7 +39,7 @@
       { name: 'eComm', match: String.raw`match(_raw,"\[SPLMessage\]|\[MightyMessage\]")`, layer: 1, indent: '', subLayer: 0 },
       { name: 'Enterprise', match: String.raw`match(_raw,"\[SPLHostMessage\]|\[MightyHostMessage\]")`, layer: 2, indent: '> ', subLayer: 0 },
       { name: 'Host', match: String.raw`match(_raw,"<EAI>") AND match(_raw,"<SvcCode>")`, layer: 3, indent: '>>> ', subLayer: 0 },
-      { name: 'MS', match: String.raw`match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog")`, layer: 2, indent: '>> ', subLayer: 1 },
+      { name: 'MS', match: String.raw`match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog|FRAppLog")`, layer: 2, indent: '>> ', subLayer: 1 },
     ],
     // rex that extracts the direction word, and an optional raw first case() pair.
     // Optional: a DirWord rex and a first raw case() rule. Not used by default.
@@ -67,7 +67,7 @@
     // Built-in endpoint fields, shown at the top of the Endpoint Rule: DGEEndpoint (MS and Host)
     // and URL (MS). An empty rex uses the default.
     dgeRex: String.raw`\[(?:::|:[^:\]]+:|(?:[^:\]]+:){2})(?<DGEEndpoint>[^\]]+)\]`,
-    urlRex: String.raw`(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)`,
+    urlRex: String.raw`(?i)(?:https?://[^/ ]+|url=|URL\s*:\s*|URL\s+is\s+)(?<URL>/[^\s:|?]+)`,
     // sessionId per layer: the session rules of sessionOrder, in that order, else "NA" (no
     // sessionOrder: all rules in list order). One row per layer; fields comma separated.
     sessionOrder: [

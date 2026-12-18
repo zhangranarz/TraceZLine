@@ -13,7 +13,7 @@
 	OR
 	(
 		source="/var/log/pods/spl-ms-*log"
-		("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*")
+		("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*" OR "*FRAppLog*")
 		("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")
 	)
 	OR
@@ -27,7 +27,7 @@
 | eval LayerName=case(match(_raw,"\[SPLMessage\]|\[MightyMessage\]"),"eComm",
     match(_raw,"\[SPLHostMessage\]|\[MightyHostMessage\]"),"Enterprise",
     match(_raw,"<EAI>") AND match(_raw,"<SvcCode>"),"Host",
-    match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog"),"MS")
+    match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog|FRAppLog"),"MS")
 | where isnotnull(LayerName)
 | eval Layer=case(LayerName="eComm",1,
     LayerName="Enterprise",2,
@@ -60,7 +60,7 @@
 | rex field=_raw "\]\s*-\s*(?<EnterpriseEndpoint>/?[^\s\[\]]++)\s+-\s+\[(?:Request|Response)\]"
 | eval EnterpriseEndpoint=if(isnotnull(EnterpriseEndpoint) AND substr(EnterpriseEndpoint,1,1)!="/","/".EnterpriseEndpoint,EnterpriseEndpoint)
 | rex field=_raw "\[(?:::|:[^:\]]+:|(?:[^:\]]+:){2})(?<DGEEndpoint>[^\]]+)\]"
-| rex field=_raw "(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)"
+| rex field=_raw "(?i)(?:https?://[^/ ]+|url=|URL\s*:\s*|URL\s+is\s+)(?<URL>/[^\s:|?]+)"
 | rex field=_raw max_match=0 "<SvcCode>(?<SvcCode>[^<]+)</SvcCode>"
 | where LayerName!="Host" OR mvcount(SvcCode)>=1
 | sort 0 _time SortKey

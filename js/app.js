@@ -232,12 +232,12 @@
       out.sessionOrder = clone(DEFAULT_CONFIG.sessionOrder);
     }
     // WS key filter and condition saved with UFWApsect / UFWAspect: Apsect / Aspect now.
-    // Saved with an earlier default (no "*IDMAppLog*"): the default now.
-    out.sources.forEach((s) => { if (s && ['("*WSAppLog*" OR "*UFWApsect*" OR "*UFWAspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*Response Body")'].includes(s.filter)) s.filter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).filter; });
-    // URL rex saved as the earlier default (case-sensitive, no http(s)://host): the default now.
-    if (out.urlRex === String.raw`\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)`) out.urlRex = DEFAULT_CONFIG.urlRex;
-    // MS layer condition saved without IDMAppLog: the default now.
-    out.layers.forEach((l) => { if (l && l.name === 'MS' && l.match === 'match(_raw,"(?i)WSAppLog|Apsect|Aspect")') l.match = DEFAULT_CONFIG.layers.find((d) => d.name === 'MS').match; });
+    // Saved with an earlier default (no "*IDMAppLog*" / "*FRAppLog*"): the default now.
+    out.sources.forEach((s) => { if (s && ['("*WSAppLog*" OR "*UFWApsect*" OR "*UFWAspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*Response Body")', '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*")'].includes(s.filter)) s.filter = DEFAULT_CONFIG.sources.find((d) => d.filter.includes('WSAppLog')).filter; });
+    // URL rex saved as an earlier default: the default now.
+    if ([String.raw`\bURL(?:\s+is\s+|\s*:\s*)(?<URL>/[^\s:|]+)`, String.raw`(?i)\bURL(?:\s+is\s+|\s*:\s*)(?:https?://[^/\s]+)?(?<URL>/[^\s:|]+)`].includes(out.urlRex)) out.urlRex = DEFAULT_CONFIG.urlRex;
+    // MS layer condition saved without IDMAppLog / FRAppLog: the default now.
+    out.layers.forEach((l) => { if (l && l.name === 'MS' && ['match(_raw,"(?i)WSAppLog|Apsect|Aspect")', 'match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog")'].includes(l.match)) l.match = DEFAULT_CONFIG.layers.find((d) => d.name === 'MS').match; });
     // MS Response direction rule saved without "Response Body": the default now.
     out.directions.forEach((d) => { if (d && d.layer === 'MS' && d.direction === 'Response' && d.pattern === '(?i)(RESPONSE from|Response:)') d.pattern = DEFAULT_CONFIG.directions.find((x) => x.layer === 'MS' && x.direction === 'Response').pattern; });
     // MS direction filter saved without "Response Body": the default now.

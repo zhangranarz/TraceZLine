@@ -25,7 +25,7 @@ test('Layer=case() follows layer number order, LayerName=case() keeps list order
   const out = spl.generate(spl.DEFAULT_CONFIG);
   // one condition per line, then events with no layer are dropped
   assert.ok(out.includes('| eval LayerName=case(match(_raw,"\\[SPLMessage\\]|\\[MightyMessage\\]"),"eComm",\n    match(_raw,"\\[SPLHostMessage\\]|\\[MightyHostMessage\\]"),"Enterprise",\n'));
-  assert.ok(out.includes('"Host",\n    match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog"),"MS")\n| where isnotnull(LayerName)\n'));
+  assert.ok(out.includes('"Host",\n    match(_raw,"(?i)WSAppLog|Apsect|Aspect|IDMAppLog|FRAppLog"),"MS")\n| where isnotnull(LayerName)\n'));
   assert.ok(out.includes('| eval Layer=case(LayerName="eComm",1,\n    LayerName="Enterprise",2,\n    LayerName="MS",2,\n    LayerName="Host",3)\n'));
 });
 
@@ -308,7 +308,7 @@ test('DGEEndpoint reads what follows [::, [:a: or [a:b: up to the ]', () => {
   assert.deepStrictEqual(['[::a:b]', '[:x:a.b]', '[x:y:a.b]', '[x:a.b]'].map((t) => t.match(re)?.groups.DGEEndpoint ?? null), ['a:b', 'a.b', 'a.b', null]);
 });
 
-test('URL reads "URL:/path |" and "URL is /path" (any case, http(s)://host dropped), not a longer word ending in URL', () => {
+test('URL reads "URL:/path", "URL is /path", "url=/path" and http(s)://host/path (any case), up to a space, :, | or ?', () => {
   const line = spl.generate(spl.DEFAULT_CONFIG).split('\n').find((l) => l.includes('(?<URL>'));
   // (?i) is Splunk's inline flag; JavaScript takes it as the i flag
   const re = new RegExp(line.match(/"(.*)"$/)[1].replace(/^\(\?i\)/, ''), 'i');
@@ -317,7 +317,12 @@ test('URL reads "URL:/path |" and "URL is /path" (any case, http(s)://host dropp
   assert.strictEqual(url('URL is /dge-asv/cpm/user/getActive '), '/dge-asv/cpm/user/getActive');
   assert.strictEqual(url('Url: https://idm.example:8443/dge-idm/idm/user/get |'), '/dge-idm/idm/user/get');
   assert.strictEqual(url('url is http://host/a/b request:'), '/a/b');
-  assert.strictEqual(url('redirectURL:/other |'), undefined);
+  assert.strictEqual(url('GET url=/dge-enq/enq/a?lang=en&x=1 done'), '/dge-enq/enq/a');
+  assert.strictEqual(url('call https://api.example/dge-fr/fr/check?id=7 sent'), '/dge-fr/fr/check');
+  assert.strictEqual(url('URL : /a/b:extra'), '/a/b');
+  // no \b before URL now: a longer word ending in URL is read too
+  assert.strictEqual(url('redirectURL:/other |'), '/other');
+  assert.strictEqual(url('URL: none'), undefined);
 });
 
 test('transactionRef / transactionCode read the JSON keys, not a longer key that ends in them', () => {
@@ -344,7 +349,7 @@ test('renameMarker: a marker renamed in a source filter is renamed in the layer 
   assert.ok(sid('sidEnterprise').startsWith(String.raw`(?i)(?:\[SPLHostRenamed\]|\[MightyHostMessage\])\[`), sid('sidEnterprise'));
   // wildcards are not copied into the regex
   assert.deepStrictEqual(spl.renameMarker(cfg, '"*WSAppLog*" ("request:")', '"*OPIAppLog*" ("request:")'), ['Layer MS']);
-  assert.strictEqual(cfg.layers.find((l) => l.name === 'MS').match, 'match(_raw,"(?i)OPIAppLog|Apsect|Aspect|IDMAppLog")');
+  assert.strictEqual(cfg.layers.find((l) => l.name === 'MS').match, 'match(_raw,"(?i)OPIAppLog|Apsect|Aspect|IDMAppLog|FRAppLog")');
   // nothing when several terms change, or none
   assert.deepStrictEqual(spl.renameMarker(cfg, '"A" "B"', '"C" "D"'), []);
   assert.deepStrictEqual(spl.renameMarker(cfg, '"A"', '"A" OR "B"'), []);
