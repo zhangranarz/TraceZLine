@@ -371,10 +371,7 @@
     document.getElementById('dge-rex').value = state.dgeRex;
     document.getElementById('url-rex').value = state.urlRex;
     document.getElementById('dir-first').value = state.directionFirst;
-    document.getElementById('start-time').value = state.startTime || '';
-    document.getElementById('end-time').value = state.endTime || '';
-    document.querySelectorAll('.time-box input').forEach((b) => b.classList.remove('invalid'));
-    limitTimePickers();
+    showTimes();
     refreshDatalists();
     update();
   }
@@ -453,21 +450,53 @@
   // Start / End time are typed into a text box (2026-10-26 09:30, 2026/10/26 09:30:15.250,
   // 10/26/2026:09:30:00 …) or picked with the calendar button, which opens the browser's
   // date-time picker. The settings keep "2026-11-18 15:28:25.554".
-  const timeBox = (key) => document.getElementById(key === 'startTime' ? 'start-time' : 'end-time');
+  // Each time is in three boxes: Search terms (Start / End time) and From / To of the Time range
+  // in Run in Splunk (Session Trace and API Trace). A change in one is copied to the others.
+  const TIME_BOXES = { startTime: ['start-time', 'splunk-from', 'mining-from'], endTime: ['end-time', 'splunk-to', 'mining-to'] };
+  const timeBoxes = (key) => TIME_BOXES[key].map((id) => document.getElementById(id));
   const timePicker = (id) => document.querySelector(`.time-picker[data-for="${id}"]`);
+  function showTimes() {
+    Object.keys(TIME_BOXES).forEach((key) => timeBoxes(key).forEach((b) => { b.value = state[key] || ''; b.classList.remove('invalid'); }));
+    limitTimePickers();
+    syncRangeSelects();
+  }
+  // Time range: From … To ("custom") whenever Start / End time are set, and its From / To boxes
+  // show only then. A preset picked while they are set clears them, so the list shows the range
+  // that runs.
+  const RANGE_IDS = ['splunk-range', 'mining-range'];
+  function syncRangeSelects() {
+    const set = !!(state.startTime || state.endTime);
+    RANGE_IDS.forEach((id) => {
+      const sel = document.getElementById(id);
+      if (set) sel.value = 'custom';
+      document.querySelector(`.range-custom[data-range="${id}"]`).hidden = sel.value !== 'custom';
+    });
+  }
+  RANGE_IDS.forEach((id) => document.getElementById(id).addEventListener('change', (e) => {
+    const value = e.target.value;
+    RANGE_IDS.forEach((other) => { document.getElementById(other).value = value; });
+    if (value !== 'custom' && (state.startTime || state.endTime)) {
+      state.startTime = '';
+      state.endTime = '';
+      showTimes();
+      update();
+      toast(`From / To cleared (also Start time / End time): Time range is ${e.target.selectedOptions[0].textContent}`);
+    }
+    syncRangeSelects();
+    if (value === 'custom') document.getElementById(id === 'mining-range' ? 'mining-from' : 'splunk-from').focus();
+  }));
   function toPicker(v) {
     return window.TraceSpl.parseTime(v) == null ? '' : String(v).trim().replace(' ', 'T');
   }
   // Start time must be earlier than End time: each calendar is limited by the other (it greys
   // out the rest), and a value that breaks the order is refused.
   function limitTimePickers() {
-    timePicker('end-time').min = toPicker(state.startTime);
-    timePicker('start-time').max = toPicker(state.endTime);
+    TIME_BOXES.endTime.forEach((id) => { timePicker(id).min = toPicker(state.startTime); });
+    TIME_BOXES.startTime.forEach((id) => { timePicker(id).max = toPicker(state.endTime); });
   }
   // A typed value counts once it reads as a time (or the box is empty); until then the box is
   // marked and the query keeps the last good value. Leaving the box tidies the text.
-  function setTime(key, text, fromPicker) {
-    const box = timeBox(key);
+  function setTime(key, text, fromPicker, box) {
     const next = text.trim() === '' ? '' : window.TraceSpl.normaliseTime(text);
     if (next == null) {
       box.classList.add('invalid');
@@ -482,20 +511,20 @@
       if (fromPicker) toast('Start time must be earlier than End time');
       return;
     }
-    box.classList.remove('invalid');
-    box.title = '';
-    if (fromPicker) box.value = next;
+    // the same time in the other boxes (the one typed in keeps its text until it is left)
+    timeBoxes(key).forEach((b) => { if (b !== box || fromPicker) b.value = next; b.classList.remove('invalid'); b.title = ''; });
     if (next === state[key]) return;
     state[key] = next;
     limitTimePickers();
+    syncRangeSelects();
     update();
-    // the other box may have been refused only because of the order: check it again
+    // another box may have been refused only because of the order: check it again
     const other = key === 'startTime' ? 'endTime' : 'startTime';
-    if (timeBox(other).classList.contains('invalid')) setTime(other, timeBox(other).value, false);
+    timeBoxes(other).filter((b) => b.classList.contains('invalid')).forEach((b) => setTime(other, b.value, false, b));
   }
-  [['start-time', 'startTime'], ['end-time', 'endTime']].forEach(([id, key]) => {
+  Object.entries(TIME_BOXES).flatMap(([key, ids]) => ids.map((id) => [id, key])).forEach(([id, key]) => {
     const box = document.getElementById(id);
-    box.addEventListener('input', () => setTime(key, box.value, false));
+    box.addEventListener('input', () => setTime(key, box.value, false, box));
     box.addEventListener('change', () => {
       if (!box.classList.contains('invalid')) box.value = state[key] || '';
       else if (box.title.startsWith('Start time')) toast('Start time must be earlier than End time');
@@ -503,7 +532,7 @@
     const picker = timePicker(id);
     picker.addEventListener('input', () => {
       const m = picker.value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
-      if (m) setTime(key, `${m[1]} ${m[2]}:${m[3] || '00'}.${(m[4] || '0').padEnd(3, '0')}`, true);
+      if (m) setTime(key, `${m[1]} ${m[2]}:${m[3] || '00'}.${(m[4] || '0').padEnd(3, '0')}`, true, box);
     });
     document.querySelector(`.time-pick[data-for="${id}"]`).addEventListener('click', () => {
       picker.value = toPicker(state[key]);
@@ -1817,6 +1846,7 @@
     // off unless ticked (a new name: earlier saves kept api: true whether or not it was ticked)
     splunkEls.api.checked = saved.apiAnalysis === true;
   } catch (e) { /* ignore */ }
+  syncRangeSelects();
   const saveSplunk = () => {
     try { localStorage.setItem(SPLUNK_KEY, JSON.stringify({ mode: splunkEls.mode.value, range: splunkEls.range.value, url: splunkEls.url.value.trim(), user: splunkEls.user.value.trim(), insecure: splunkEls.insecure.checked, apiAnalysis: splunkEls.api.checked })); } catch (e) { /* ignore */ }
   };
@@ -1829,6 +1859,28 @@
   };
   splunkEls.api.addEventListener('change', splunkHint);
   splunkHint();
+
+  // Mode, URL, user and password are in ⚙ Settings › Run in Splunk: Session Trace shows what is set
+  // and a button that opens them (at the first empty one).
+  const splunkConnInfo = () => {
+    const url = splunkEls.url.value.trim();
+    const user = splunkEls.user.value.trim();
+    document.getElementById('splunk-conn-info').textContent = [
+      splunkEls.mode.value === 'web' ? 'Splunk Web' : 'REST API',
+      url || 'no Splunk URL',
+      user ? `user ${user}` : 'no username',
+      splunkEls.pass.value ? 'password entered' : 'no password',
+    ].join(' · ');
+  };
+  ['mode', 'url', 'user', 'pass'].forEach((k) => ['input', 'change'].forEach((e) => splunkEls[k].addEventListener(e, splunkConnInfo)));
+  splunkConnInfo();
+  document.getElementById('btn-splunk-settings').addEventListener('click', () => {
+    showTab('settings');
+    const section = document.getElementById('settings-splunk');
+    section.open = true;
+    section.scrollIntoView({ block: 'start' });
+    (['url', 'user', 'pass'].map((k) => splunkEls[k]).find((x) => !x.value.trim()) || splunkEls.url).focus({ preventScroll: true });
+  });
 
   // GitHub Pages has no forwarding server: say how to get one.
   window.TraceSplunk.available().then((ok) => {
@@ -1848,7 +1900,12 @@
   splunkBtn('run').addEventListener('click', async () => {
     const steps = { login: 'Logging in…', job: 'Creating the search job…', wait: 'Search running…', results: 'Fetching the results as CSV…' };
     const range = window.TraceSpl.timeRange(state);
-    const lines = [['ok', range ? `Time range: Start time / End time (${state.startTime || 'open'} … ${state.endTime || 'open'})`
+    if (!range && splunkEls.range.value === 'custom') {
+      splunkStatus([['problem', 'Time range From … To: enter From and/or To, or pick a preset.']]);
+      document.getElementById('splunk-from').focus();
+      return;
+    }
+    const lines = [['ok', range ? `Time range: From / To (${state.startTime || 'open'} … ${state.endTime || 'open'})`
       : `Time range: ${splunkEls.range.selectedOptions[0].textContent}`]];
     let key = '';
     let current = '';
@@ -2072,7 +2129,7 @@
   });
   const miningPlaceholder = () => { minEls.url.placeholder = minEls.mode.value === 'web' ? 'https://splunk-host:8000' : 'https://splunk-host:8089'; };
   SHARED.forEach((k) => {
-    minEls[k].addEventListener('change', () => { copySplunk(minEls, splunkEls); splunkPlaceholder(); miningPlaceholder(); saveSplunk(); });
+    minEls[k].addEventListener('change', () => { copySplunk(minEls, splunkEls); splunkPlaceholder(); miningPlaceholder(); saveSplunk(); splunkConnInfo(); });
     splunkEls[k].addEventListener('change', () => { copySplunk(splunkEls, minEls); miningPlaceholder(); });
   });
   copySplunk(splunkEls, minEls);
@@ -2126,7 +2183,8 @@
     if (!chosen.length) { lines.push(['problem', 'Choose a Module and at least one Country.']); show(); return; }
     if (!mining.pattern.trim()) { lines.push(['problem', `Enter the ${miningLayer()} API pattern.`]); show(); return; }
     const range = window.TraceSpl.timeRange(state);
-    lines.push(['ok', `${mining.module}: ${chosen.map((c) => c.country).join(', ')} · ${miningLayer()} ${mining.pattern.trim()} · time ${range ? `Start time / End time (${state.startTime || 'open'} … ${state.endTime || 'open'})` : minEls.range.selectedOptions[0].textContent}`]);
+    if (!range && minEls.range.value === 'custom') { lines.push(['problem', 'Time range From … To: enter From and/or To, or pick a preset.']); show(); return; }
+    lines.push(['ok', `${mining.module}: ${chosen.map((c) => c.country).join(', ')} · ${miningLayer()} ${mining.pattern.trim()} · time ${range ? `From / To (${state.startTime || 'open'} … ${state.endTime || 'open'})` : minEls.range.selectedOptions[0].textContent}`]);
     const steps = { login: 'Logging in…', job: 'Creating the search job…', wait: 'Search running…', results: 'Fetching the results…' };
     minEls.run.disabled = true;
     minEls.copy.disabled = true;
