@@ -331,5 +331,66 @@
     return out;
   }
 
-  return { compare, detectOffset, formatOffset, extractJson, flattenJson, extractXml, flattenXml, payloadStructure, diffRows };
+  // Many payloads' Parameter / Value rows side by side, one column per payload (null: that
+  // payload is missing). Paths in first-seen order; a repeated path is numbered (path #2) as in
+  // diffRows. [{ path, values: [v | null], status: 'same' | 'differs' | 'missing' }]
+  // missing: some payloads lack the path (the others agree or not).
+  function diffMany(rowsList) {
+    const keyed = (rows) => {
+      const seen = new Map();
+      return new Map((rows || []).map(([p, v]) => {
+        const n = (seen.get(p) || 0) + 1;
+        seen.set(p, n);
+        return [n > 1 ? `${p} #${n}` : p, v];
+      }));
+    };
+    const maps = rowsList.map((rows) => (rows ? keyed(rows) : null));
+    const paths = [];
+    const known = new Set();
+    maps.forEach((m) => m && m.forEach((v, p) => { if (!known.has(p)) { known.add(p); paths.push(p); } }));
+    return paths.map((path) => {
+      const values = maps.map((m) => (m && m.has(path) ? m.get(path) : null));
+      const present = values.filter((v) => v != null).map(String);
+      const status = present.length < values.length ? 'missing' : new Set(present).size > 1 ? 'differs' : 'same';
+      return { path, values, status };
+    });
+  }
+
+  // Compare APIs: events [{ sessionId, Direction, EventTime, Endpoint, raw }] (oldest first) of the
+  // sessions, in the order the IDs were given. Per direction asked: each session's call (calls: how
+  // many it made), its payload structure, and diffMany over the sessions' payloads, compared
+  // separately. The request is the session's first; with both directions the response is the
+  // session's first one at or after that request (else its first), and pairs maps them per session.
+  // { parts: [{ direction, sessions: [{ sessionId, event | null, calls, structure | null }], diff }],
+  //   pairs: [{ sessionId, request | null, response | null, elapsedMs | null }] (both directions only) }
+  function compareApis(events, sessionIds, directions) {
+    const ids = sessionIds.map((s) => String(s).trim()).filter(Boolean);
+    const both = directions.includes('Request') && directions.includes('Response');
+    const callsOf = (sessionId, direction) => events.filter((e) => e.sessionId === sessionId && e.Direction === direction);
+    const pick = (sessionId, direction) => {
+      const mine = callsOf(sessionId, direction);
+      if (direction !== 'Response' || !both) return mine[0] || null;
+      const req = callsOf(sessionId, 'Request')[0];
+      return (req && mine.find((e) => String(e.EventTime) >= String(req.EventTime))) || mine[0] || null;
+    };
+    const parts = directions.map((direction) => {
+      const sessions = ids.map((sessionId) => {
+        const event = pick(sessionId, direction);
+        return { sessionId, event, calls: callsOf(sessionId, direction).length, structure: event ? payloadStructure(event.raw, { sep: '|' }) : null };
+      });
+      const diff = diffMany(sessions.map((s) => (s.structure ? s.structure.rows : null)));
+      return { direction, sessions, diff };
+    });
+    const ms = (t) => { const m = String(t ?? '').match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)(?:\.(\d{1,3}))?/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], +(m[7] || '0').padEnd(3, '0')) : null; };
+    const pairs = !both ? [] : ids.map((sessionId, i) => {
+      const request = parts[directions.indexOf('Request')].sessions[i].event;
+      const response = parts[directions.indexOf('Response')].sessions[i].event;
+      const a = request && ms(request.EventTime);
+      const b = response && ms(response.EventTime);
+      return { sessionId, request, response, elapsedMs: a != null && b != null ? b - a : null };
+    });
+    return { parts, pairs };
+  }
+
+  return { compare, detectOffset, formatOffset, extractJson, flattenJson, extractXml, flattenXml, payloadStructure, diffRows, diffMany, compareApis };
 });

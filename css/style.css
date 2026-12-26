@@ -110,8 +110,13 @@ summary { font-weight: 600; cursor: pointer; padding: 4px 0; }
   border-top: 1px dashed var(--border);
 }
 .row:first-child, .row.single { border-top: 0; }
+.capi-modes .row + .row { border-top: 0; padding-top: 0; }
+.capi-modes .row { align-items: center; }
+.capi-modes .check { margin: 0; }
+.capi-mode-label { min-width: 78px; font-weight: 600; font-size: 13px; }
 .field em { font-style: normal; opacity: .75; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.field[hidden] { display: none; }
 .field.size-xs { flex: 0 0 70px; }
 .field.size-s { flex: 0 1 130px; }
 .field.size-m { flex: 1 1 200px; }
@@ -515,6 +520,16 @@ details[open] > summary.icon-after::after { content: " \25BE"; }
 .cmp-diff-head h3 { font-size: 15px; margin: 8px 0 4px; }
 .cmp-diff-head button { margin-left: auto; }
 .cmp-diff-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+/* Compare APIs › API result: one card and one column per session */
+.capi-part { margin-bottom: 18px; }
+.capi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 6px 0; }
+.capi-cards .sum-card div { overflow-wrap: anywhere; }
+.capi-wrap { flex: none; max-height: 60vh; min-height: 0; }
+.capi-table td { white-space: pre-wrap; word-break: break-all; vertical-align: top; }
+.capi-table td.is-diff { background: color-mix(in srgb, var(--warn-fg) 16%, transparent); }
+.capi-table td.is-missing { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.capi-raw { margin-top: 6px; }
+.capi-raw pre { max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
 .cmp-diff-card div { overflow-wrap: anywhere; }
 #pane-compare .cmp-diff-wrap { max-width: none; max-height: none; }
 .cmp-diff-wrap table { width: 100%; }

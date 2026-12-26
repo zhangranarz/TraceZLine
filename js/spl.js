@@ -386,6 +386,124 @@ __INDENT__
     return out.join('\n') + '\n';
   }
 
+  // Compare APIs: the layer's Endpoint, and only events whose Endpoint has the pattern (any case;
+  // like() wildcards % and _ aside, the pattern is literal). A layer with Endpoint rules (eComm,
+  // Enterprise) uses them; one without uses the built-in fields the Flow query uses: Host its
+  // DGEEndpoint and SvcCode values ("DGEEndpoint · SvcCode,SvcCode"), MS (any other) its URL and
+  // DGEEndpoint ("URL · DGEEndpoint"), so the pattern can match either.
+  function compareEndpointLines(cfg, layer, pattern) {
+    const out = [];
+    const eps = cfg.endpointRules.filter((r) => r.field.trim() && r.rex.trim() && String(r.layer ?? '').trim() === layer);
+    if (eps.length) {
+      eps.forEach((r) => out.push(...endpointRexLines(r)));
+      out.push(`| eval Endpoint=coalesce(${eps.map((r) => r.field.trim()).concat('"N/A"').join(',')})`);
+    } else if (layer === 'Host') {
+      out.push(`| rex field=_raw "${builtinRex(cfg, 'dgeRex')}"`, '| rex field=_raw max_match=0 "<SvcCode>(?<SvcCode>[^<]+)</SvcCode>"',
+        '| eval Endpoint=coalesce(DGEEndpoint,"N/A").if(isnotnull(SvcCode)," · ".mvjoin(SvcCode,","),"")');
+    } else {
+      out.push(`| rex field=_raw "${builtinRex(cfg, 'urlRex')}"`, `| rex field=_raw "${builtinRex(cfg, 'dgeRex')}"`,
+        '| eval Endpoint=coalesce(mvjoin(mvappend(URL,DGEEndpoint)," · "),"N/A")');
+    }
+    if (pattern) out.push(`| where like(lower(Endpoint), "%${pattern.toLowerCase().replace(/\\/g, '\\\\').replace(/"/g, '\\"')}%")`);
+    return out;
+  }
+
+  // A direction filter made of quoted terms joined by OR ("[Request]" OR "[Response]"), cut to the
+  // terms one of the direction rules' patterns matches ("[Request]"). Anything else, or no term
+  // left, keeps the filter as it is.
+  function narrowDirFilter(filter, patterns) {
+    const text = String(filter ?? '').trim();
+    const inner = text.startsWith('(') && text.endsWith(')') ? text.slice(1, -1).trim() : text;
+    const TERM = /"(?:[^"\\]|\\.)*"/y;
+    const terms = [];
+    let i = 0;
+    while (i < inner.length) {
+      TERM.lastIndex = i;
+      const m = TERM.exec(inner);
+      if (!m) return text;
+      terms.push(m[0]);
+      i = TERM.lastIndex;
+      const sep = /\s+OR\s+|\s*$/y;
+      sep.lastIndex = i;
+      const g = sep.exec(inner);
+      if (!g || (!g[0] && i < inner.length)) return text;
+      i = sep.lastIndex;
+      if (!g[0]) break;
+    }
+    const res = patterns.map((p) => {
+      const ci = /^\(\?i\)/.test(p);
+      try { return new RegExp(p.replace(/^\(\?i\)/, ''), ci ? 'i' : ''); } catch (e) { return null; }
+    }).filter(Boolean);
+    const word = (t) => t.slice(1, -1).replace(/\\(.)/g, '$1').replace(/^\*+|\*+$/g, '');
+    const kept = terms.filter((t) => res.some((re) => re.test(word(t))));
+    if (!kept.length || kept.length === terms.length) return text;
+    return kept.length === 1 ? kept[0] : '(' + kept.join(' OR ') + ')';
+  }
+
+  // Compare APIs: the request and/or response events of one eComm or Enterprise API in the given
+  // sessions. The layer's sources with the API pattern and the session IDs (fast text search), then
+  // that layer's session ID, direction and endpoint rules; only the IDs typed (exact), the chosen
+  // direction(s) and events whose endpoint has the pattern (any case). Oldest first.
+  // opts: { layer, pattern, sessionIds: [id], part: 'Request' | 'Response' | 'both' }
+  function generateCompareApi(cfg, opts) {
+    const layer = String(opts.layer ?? '').trim() || topLayer(cfg);
+    const pattern = String(opts.pattern ?? '').trim();
+    const ids = (opts.sessionIds || []).map((t) => String(t).trim()).filter(Boolean);
+    const sources = cfg.sources.filter((s) => s.enabled && s.source.trim() && sourceLayer(cfg, s) === layer);
+    // One direction: only its direction rules, and only the direction filter terms they match
+    const one = opts.part === 'Request' || opts.part === 'Response';
+    const dirs = cfg.directions.filter((d) => String(d.layer ?? '').trim() === layer && d.pattern.trim() && (!one || d.direction === opts.part));
+    const filters = (s) => [s.filter, one ? narrowDirFilter(s.dirFilter, dirs.map((d) => d.pattern)) : s.dirFilter]
+      .map((f) => String(f ?? '').trim()).filter(Boolean).map(wrapFilter);
+    const out = [sources.length > 1
+      ? '(\n' + sources.map((s) => ['\t(', `\t\tsource="${s.source.trim()}"`, ...filters(s).map((f) => '\t\t' + f), '\t)'].join('\n')).join('\n\tOR\n') + '\n)'
+      : sources.map((s) => [`source="${s.source.trim()}"`, ...filters(s).map((f) => '\t' + f)].join('\n')).join('')];
+    if (pattern) out.push(quoteTerm(pattern));
+    if (ids.length) out.push(ids.length > 1 ? '(' + ids.map(quoteTerm).join(' OR ') + ')' : quoteTerm(ids[0]));
+    out.push(...timeWindow(cfg));
+    const rules = cfg.sessionRules.filter((r) => r.field.trim() && r.rex.trim());
+    const order = sessionOrders(cfg).find((o) => o.layer === layer);
+    const fields = order ? order.fields : rules.map((r) => r.field.trim());
+    rules.filter((r) => fields.includes(r.field.trim())).forEach((r) => out.push(`| rex field=_raw "${r.rex.trim()}"`));
+    out.push(`| eval sessionId=coalesce(${fields.join(', ')})`);
+    out.push(ids.length ? `| where in(sessionId, ${ids.map(quoteTerm).join(', ')})` : '| where isnotnull(sessionId)');
+    out.push('| eval Direction=case(' + dirs.map((d) => `match(_raw,"${d.pattern.trim()}"),"${d.direction}"`).join(',\n    ') + ')');
+    out.push(one ? `| where Direction="${opts.part}"` : '| where isnotnull(Direction)');
+    out.push(...compareEndpointLines(cfg, layer, pattern));
+    out.push('| sort 0 _time', '| eval EventTime=strftime(_time,"%Y-%m-%d %H:%M:%S.%3N")', '| table EventTime sessionId Direction Endpoint _raw');
+    return out.join('\n') + '\n';
+  }
+
+  // Compare APIs, latest sessions: the n newest sessions (by their last event) with an event of
+  // the layer's API, newest first. The layer's sources with the API pattern, its session ID rules
+  // and endpoint rules (the endpoint must have the pattern, any case). n: 2 to 20, default 2.
+  const LATEST_MAX = 20;
+  const LATEST_PLACEHOLDER = '<session IDs from the Latest sessions query>';
+  function latestCount(n) {
+    const v = Math.round(Number(n));
+    return Number.isFinite(v) && String(n ?? '').trim() !== '' ? Math.min(LATEST_MAX, Math.max(2, v)) : 2;
+  }
+  function generateLatestSessions(cfg, opts) {
+    const layer = String(opts.layer ?? '').trim() || topLayer(cfg);
+    const pattern = String(opts.pattern ?? '').trim();
+    const sources = cfg.sources.filter((s) => s.enabled && s.source.trim() && sourceLayer(cfg, s) === layer);
+    const filters = (s) => [s.filter, s.dirFilter].map((f) => String(f ?? '').trim()).filter(Boolean).map(wrapFilter);
+    const out = [sources.length > 1
+      ? '(\n' + sources.map((s) => ['\t(', `\t\tsource="${s.source.trim()}"`, ...filters(s).map((f) => '\t\t' + f), '\t)'].join('\n')).join('\n\tOR\n') + '\n)'
+      : sources.map((s) => [`source="${s.source.trim()}"`, ...filters(s).map((f) => '\t' + f)].join('\n')).join('')];
+    if (pattern) out.push(quoteTerm(pattern));
+    out.push(...timeWindow(cfg));
+    const rules = cfg.sessionRules.filter((r) => r.field.trim() && r.rex.trim());
+    const order = sessionOrders(cfg).find((o) => o.layer === layer);
+    const fields = order ? order.fields : rules.map((r) => r.field.trim());
+    rules.filter((r) => fields.includes(r.field.trim())).forEach((r) => out.push(`| rex field=_raw "${r.rex.trim()}"`));
+    out.push(`| eval sessionId=coalesce(${fields.join(', ')})`, '| where isnotnull(sessionId)');
+    out.push(...compareEndpointLines(cfg, layer, pattern));
+    out.push('| stats max(_time) as LastTime by sessionId', '| sort 0 - LastTime', `| head ${latestCount(opts.n)}`,
+      '| eval EventTime=strftime(LastTime,"%Y-%m-%d %H:%M:%S.%3N")', '| table sessionId EventTime');
+    return out.join('\n') + '\n';
+  }
+
   // Log query: the raw events of the sources and search terms, oldest first
   // (sort 0 lifts Splunk's default 10,000-row limit on sort).
   function generateLogs(cfg) {
@@ -613,5 +731,5 @@ __INDENT__
     return changed;
   }
 
-  return { DEFAULT_CONFIG, clone, generate, generateLogs, generateSession, generateMining, SESSION_PLACEHOLDER, topLayer, apiLayer, builtinRex, validate, parseTerms, quoteTerm, renameMarker, parseTime, normaliseTime, timeRange, sessionOrders, sourceLayer, sourceTable, applySourcePaths };
+  return { DEFAULT_CONFIG, clone, generate, generateLogs, generateSession, generateMining, generateCompareApi, generateLatestSessions, latestCount, LATEST_MAX, LATEST_PLACEHOLDER, SESSION_PLACEHOLDER, topLayer, apiLayer, builtinRex, validate, parseTerms, quoteTerm, renameMarker, parseTime, normaliseTime, timeRange, sessionOrders, sourceLayer, sourceTable, applySourcePaths };
 });

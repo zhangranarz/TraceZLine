@@ -21,7 +21,7 @@ sequence diagrams, and the processing rules it observes. Nothing is uploaded.
 
 ## Features
 
-Three main tabs: **Settings** (with its own tabs Splunk, Rule and Data Masking), **Session Explorer** (with its own tabs Query, Call Flow and Call Details) and **Session Finder** (with its tab Query).
+Four main tabs: **Settings** (with its own tabs Splunk, Rule and Data Masking), **Session Explorer** (with its own tabs Query, Call Flow and Call Details) **Session Finder** (with its tabs Query and Sessions) and **Compare APIs** (with its tabs Query and API result).
 
 | Tab | What it does |
 |---|---|
@@ -30,6 +30,8 @@ Three main tabs: **Settings** (with its own tabs Splunk, Rule and Data Masking),
 | **Session Explorer › Call Details** | Tick two log entries (first column) to **compare 2 logs**: their JSON/XML payload parameters side by side (differ, only in A, only in B; Only differences filter, Copy) and the raw logs side by side. Maps each line of a Splunk result to its raw log event by timestamp, with the JSON/XML payload as a Parameter / Value table and a data-quality report |
 | **Settings › Data Masking** | Masks sensitive values in log/text files by JSON key, XML tag, exact text or Pre/Post text (replace with `<<MASK_NAME>>` or your own text, digits to `*`, keep last 4, or consistent pseudonyms), flags what still looks sensitive, and downloads the masked files |
 | **Session Finder › Query** | For one Module of the Source table, the last session of an eComm or Enterprise API (e.g. application/submission) in each chosen Country: one Splunk search over those countries' sources of that layer (its Source table column), newest event per Country, its own Run in Splunk panel (Mode, URL, user, time range and certificate shared with Session Explorer › Query), output Country / EventTime / sessionId / Endpoint (copy, CSV, or send a session to Search terms); countries with no match are listed |
+| **Compare APIs › Query** | One eComm, Enterprise, Host or MS API (pattern; Host and MS have no Endpoint rule: for Host its DGEEndpoint or a SvcCode, for MS its URL or DGEEndpoint) across 2 or more session IDs: Request, Response, or Request and Response. One Splunk search over that layer's sources (Settings › Rule) keeps the sessions' events of the API (exact sessionId, the layer's direction and endpoint rules); uses the Settings › Splunk connection and the shared time range. Or Latest Sessions (eComm, Enterprise, Host or MS): a Latest sessions query first finds the newest n sessions with that API in the time range (n 2 to 20, default 2), then they are compared. Request and Response run as two separate queries (each with only its own direction filter and rule); Query Setup shows them |
+| **Compare APIs › API result** | With Request and Response, first a Request → Response table per session (the response is the session's first at or after its request; times and elapsed ms). Then per direction, compared separately, each session's first call of the API (masked with the Data Masking rules), then its JSON or XML parameters side by side: one column per session, values that disagree or are missing marked, Differences only, Copy / Download CSV, and the raw events |
 | **Settings › Splunk** | The Splunk connection for Run in Splunk: Mode (REST API or Splunk Web), Splunk URL, Username and Password (not saved) |
 | **Settings › Rule** | The query settings: Sources (and the Source table upload), Layers, Direction, Endpoint and Session rules, Session order, Params and Output columns. Saved in this browser; every tab uses them |
 

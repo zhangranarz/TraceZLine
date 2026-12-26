@@ -452,7 +452,7 @@
   // date-time picker. The settings keep "2026-11-18 15:28:25.554".
   // Start / End time are From / To of the Time range in Search & Run (Session Explorer) and in Run in
   // Splunk (Session Finder). A change in one box is copied to the other.
-  const TIME_BOXES = { startTime: ['splunk-from', 'mining-from'], endTime: ['splunk-to', 'mining-to'] };
+  const TIME_BOXES = { startTime: ['splunk-from', 'mining-from', 'capi-from'], endTime: ['splunk-to', 'mining-to', 'capi-to'] };
   const timeBoxes = (key) => TIME_BOXES[key].map((id) => document.getElementById(id));
   const timePicker = (id) => document.querySelector(`.time-picker[data-for="${id}"]`);
   function showTimes() {
@@ -463,7 +463,7 @@
   // Time range: From … To ("custom") whenever Start / End time are set, and its From / To boxes
   // show only then. A preset picked while they are set clears them, so the list shows the range
   // that runs.
-  const RANGE_IDS = ['splunk-range', 'mining-range'];
+  const RANGE_IDS = ['splunk-range', 'mining-range', 'capi-range'];
   function syncRangeSelects() {
     const set = !!(state.startTime || state.endTime);
     RANGE_IDS.forEach((id) => {
@@ -483,7 +483,7 @@
       toast(`From / To cleared: Time range is ${e.target.selectedOptions[0].textContent}`);
     }
     syncRangeSelects();
-    if (value === 'custom') document.getElementById(id === 'mining-range' ? 'mining-from' : 'splunk-from').focus();
+    if (value === 'custom') document.getElementById(id.replace('-range', '-from')).focus();
   }));
   function toPicker(v) {
     return window.TraceSpl.parseTime(v) == null ? '' : String(v).trim().replace(' ', 'T');
@@ -1873,7 +1873,7 @@
       user ? `user ${user}` : 'no username',
       splunkEls.pass.value ? 'password entered' : 'no password',
     ].join(' · ');
-    ['splunk-conn-info', 'mining-conn-info'].forEach((id) => { document.getElementById(id).textContent = text; });
+    ['splunk-conn-info', 'mining-conn-info', 'capi-conn-info'].forEach((id) => { document.getElementById(id).textContent = text; });
   };
   ['mode', 'url', 'user', 'pass'].forEach((k) => ['input', 'change'].forEach((e) => splunkEls[k].addEventListener(e, splunkConnInfo)));
   splunkConnInfo();
@@ -1884,7 +1884,7 @@
     section.scrollIntoView({ block: 'start' });
     (['url', 'user', 'pass'].map((k) => splunkEls[k]).find((x) => !x.value.trim()) || splunkEls.url).focus({ preventScroll: true });
   };
-  ['btn-splunk-settings', 'btn-mining-settings'].forEach((id) => document.getElementById(id).addEventListener('click', openSplunkSettings));
+  ['btn-splunk-settings', 'btn-mining-settings', 'btn-capi-settings'].forEach((id) => document.getElementById(id).addEventListener('click', openSplunkSettings));
 
   // GitHub Pages has no forwarding server: say how to get one.
   window.TraceSplunk.available().then((ok) => {
@@ -2236,16 +2236,277 @@
   });
   renderMining();
 
+  // ---------- Compare APIs ----------
+  // One eComm or Enterprise API across sessions: each session's first request and/or response of
+  // the API (TraceSpl.generateCompareApi), masked with the Data Masking rules, then their payload
+  // parameters side by side (TraceCompare.compareApis).
+  const CAPI_KEY = 'tracezline.capi';
+  const capiEls = Object.fromEntries(['pattern', 'part', 'sessions', 'range', 'insecure', 'run', 'status', 'copy', 'csv', 'result', 'hint', 'diff-only'].map((k) => [k, document.getElementById('capi-' + k)]));
+  // mode 'ids': the typed Session IDs; 'latest': the latestN newest sessions with the layer's API
+  let capi = { layer: 'eComm', mode: 'ids', latestN: 2, pattern: '/application/confirm', part: 'both', sessions: '' };
+  try { capi = { ...capi, ...JSON.parse(localStorage.getItem(CAPI_KEY) || '{}') }; } catch (e) { /* ignore */ }
+  const saveCapi = () => { try { localStorage.setItem(CAPI_KEY, JSON.stringify(capi)); } catch (e) { /* ignore */ } };
+  let capiResult = null; // { layer, pattern, ids, parts } from compareApis
+  const capiLayer = () => (state.layers.some((l) => l.name.trim() === capi.layer) ? capi.layer : window.TraceSpl.topLayer(state));
+  const latest = () => capi.mode === 'latest';
+  const latestQuery = () => window.TraceSpl.generateLatestSessions(state, { layer: capiLayer(), pattern: capi.pattern, n: capi.latestN });
+  // the session IDs the Latest sessions query found, kept while that query stays the same
+  let capiLatest = { ids: [], query: '' };
+  const capiIds = () => (latest() ? (capiLatest.query === latestQuery() ? capiLatest.ids : [])
+    : [...new Set(window.TraceSpl.parseTerms(capi.sessions))]);
+  const capiDirections = () => (capi.part === 'both' ? ['Request', 'Response'] : [capi.part]);
+  // one query per direction: Request and Response run (and are compared) separately
+  const capiQuery = (direction) => window.TraceSpl.generateCompareApi(state, { layer: capiLayer(), pattern: capi.pattern,
+    sessionIds: latest() && !capiIds().length ? [window.TraceSpl.LATEST_PLACEHOLDER] : capiIds(), part: direction });
+
+  function renderCapiQuery() {
+    const [first, second] = capiDirections();
+    document.getElementById('capi-q1-head').textContent = `${first} query`;
+    document.getElementById('spl-capi').textContent = capiQuery(first);
+    document.getElementById('capi-q2').hidden = !second;
+    document.getElementById('spl-capi-2').textContent = second ? capiQuery(second) : '';
+    document.getElementById('capi-q0').hidden = !latest();
+    document.getElementById('spl-capi-0').textContent = latest() ? latestQuery() : '';
+    document.getElementById('capi-q1-head').classList.toggle('first', !latest());
+    const n = capiIds().length;
+    capiEls.hint.textContent = `${capiLayer()} ${capi.pattern.trim() || '(no API)'} · ${capi.part === 'both' ? 'Request and Response' : capi.part} · `
+      + (latest() ? `latest ${window.TraceSpl.latestCount(capi.latestN)} sessions` : `${n} session${n === 1 ? '' : 's'}`);
+  }
+  function renderCapi() {
+    document.querySelectorAll('input[name="capi-layer"]').forEach((r) => { r.checked = r.value === (latest() ? `latest:${capi.layer}` : capi.layer); });
+    document.getElementById('capi-layer-name').textContent = capiLayer();
+    // Host and MS have no Endpoint rule: the pattern is matched on DGEEndpoint and SvcCode / URL and DGEEndpoint
+    document.getElementById('capi-layer-hint').textContent = { Host: ' (DGEEndpoint or SvcCode)', MS: ' (URL or DGEEndpoint)' }[capiLayer()] || '';
+    document.getElementById('capi-latest-box').hidden = !latest();
+    document.getElementById('capi-ids-box').hidden = latest();
+    document.getElementById('capi-latest-n').value = window.TraceSpl.latestCount(capi.latestN);
+    capiEls.pattern.value = capi.pattern;
+    capiEls.part.value = capi.part;
+    capiEls.sessions.value = capi.sessions;
+    renderCapiQuery();
+  }
+  // 1) / 3) typed Session IDs, 2) / 4) the latest sessions: value 'eComm', 'Enterprise', 'latest:eComm' or 'latest:Enterprise'
+  document.querySelectorAll('input[name="capi-layer"]').forEach((r) => r.addEventListener('change', () => {
+    const [a, b] = r.value.split(':');
+    capi.mode = b ? 'latest' : 'ids';
+    capi.layer = b || a;
+    saveCapi();
+    renderCapi();
+  }));
+  const latestBox = document.getElementById('capi-latest-n');
+  latestBox.addEventListener('input', () => { if (latestBox.value.trim() !== '') { capi.latestN = window.TraceSpl.latestCount(latestBox.value); saveCapi(); renderCapiQuery(); } });
+  latestBox.addEventListener('change', () => { latestBox.value = capi.latestN = window.TraceSpl.latestCount(latestBox.value); saveCapi(); renderCapiQuery(); });
+  document.getElementById('btn-copy-capi-0').addEventListener('click', () => copyQuery(document.getElementById('spl-capi-0').textContent, 'spl-capi-0'));
+  capiEls.pattern.addEventListener('input', () => { capi.pattern = capiEls.pattern.value; saveCapi(); renderCapiQuery(); });
+  capiEls.part.addEventListener('change', () => { capi.part = capiEls.part.value; saveCapi(); renderCapiQuery(); });
+  capiEls.sessions.addEventListener('input', () => { capi.sessions = capiEls.sessions.value; saveCapi(); renderCapiQuery(); });
+  document.getElementById('btn-copy-capi').addEventListener('click', () => copyQuery(document.getElementById('spl-capi').textContent, 'spl-capi'));
+  document.getElementById('btn-copy-capi-2').addEventListener('click', () => copyQuery(document.getElementById('spl-capi-2').textContent, 'spl-capi-2'));
+  // time range and certificate are shared with Session Explorer and Session Finder
+  SHARED.forEach((k) => {
+    capiEls[k].addEventListener('change', () => { copySplunk(capiEls, splunkEls); copySplunk(capiEls, minEls); saveSplunk(); });
+    [splunkEls, minEls].forEach((panel) => panel[k].addEventListener('change', () => copySplunk(panel, capiEls)));
+  });
+  copySplunk(splunkEls, capiEls);
+  // the rules (sources, Country / Module) can change on other tabs
+  ['tab-compare-apis', 'tab-capi'].forEach((id) => document.getElementById(id).addEventListener('click', renderCapiQuery));
+  window.TraceSplunk.available().then((ok) => {
+    if (ok) return;
+    capiEls.run.disabled = true;
+    capiEls.status.replaceChildren(el('li', { class: 'problem' }, ['Not available here: Splunk only answers this page through the local server. Run python tools/serve.py and open http://localhost:8765/.']));
+  });
+
+  const shortId = (id) => (id.length > 14 ? id.slice(0, 8) + '…' : id);
+  const capiStatus = (d) => (d.status === 'missing' ? `missing in ${d.values.filter((v) => v == null).length}` : d.status);
+  function renderCapiResult() {
+    const box = capiEls.result;
+    if (!capiResult) { box.replaceChildren(); return; }
+    const only = capiEls['diff-only'].checked;
+    const val = (v) => (v == null ? el('span', { class: 'hint' }, ['—']) : String(v));
+    const pairs = capiResult.pairs.length ? [el('section', { class: 'capi-part' }, [
+      el('div', { class: 'cmp-diff-head' }, [el('h3', {}, [`Request → Response per session · ${capiResult.layer} ${capiResult.pattern}`]),
+        el('span', { class: 'hint' }, [`${capiResult.pairs.filter((p) => p.request && p.response).length} of ${capiResult.pairs.length} sessions have both`])]),
+      el('div', { class: 'table-wrap capi-wrap' }, [el('table', { class: 'debug-table capi-table' }, [
+        el('thead', {}, [el('tr', {}, ['sessionId', 'Request time', 'Response time', 'Elapsed ms', 'Request endpoint', 'Response endpoint'].map((h) => el('th', {}, [h])))]),
+        el('tbody', {}, capiResult.pairs.map((p) => el('tr', {}, [
+          el('td', {}, [p.sessionId]),
+          el('td', { class: p.request ? '' : 'is-missing' }, [p.request ? p.request.EventTime : val(null)]),
+          el('td', { class: p.response ? '' : 'is-missing' }, [p.response ? p.response.EventTime : val(null)]),
+          el('td', {}, [p.elapsedMs == null ? val(null) : String(p.elapsedMs)]),
+          el('td', {}, [p.request ? p.request.Endpoint : val(null)]),
+          el('td', {}, [p.response ? p.response.Endpoint : val(null)]),
+        ]))),
+      ])]),
+    ])] : [];
+    box.replaceChildren(...pairs, ...capiResult.parts.map((part) => {
+      const found = part.sessions.filter((s) => s.event);
+      const n = (st) => part.diff.filter((d) => d.status === st).length;
+      const rows = only ? part.diff.filter((d) => d.status !== 'same') : part.diff;
+      const cards = part.sessions.map((s) => el('div', { class: 'sum-card' + (s.event ? '' : ' card-bad') }, [
+        el('div', { class: 'sum-id' }, [s.sessionId]),
+        ...(s.event ? [
+          el('div', {}, [`${s.event.EventTime} · ${s.event.Endpoint || ''}`]),
+          el('div', { class: 'hint' }, [(s.structure ? `${s.structure.kind}, ${s.structure.rows.length} parameters` : 'no JSON or XML payload')
+            + (s.calls > 1 ? ` · ${s.calls} calls: the first is compared` : '')]),
+        ] : [el('div', { class: 'missing' }, [`no ${part.direction} of this API found`])]),
+      ]));
+      return el('section', { class: 'capi-part' }, [
+        el('div', { class: 'cmp-diff-head' }, [
+          el('h3', {}, [`${part.direction} · ${capiResult.layer} ${capiResult.pattern}`]),
+          el('span', { class: 'hint' }, [`found in ${found.length} of ${part.sessions.length} sessions · ${n('differs')} differ · ${n('missing')} missing in some · ${n('same')} same`]),
+        ]),
+        el('div', { class: 'capi-cards' }, cards),
+        found.length < 2 ? el('p', { class: 'note' }, [`Fewer than 2 sessions have a ${part.direction}: nothing to compare.`])
+          : rows.length ? el('div', { class: 'table-wrap capi-wrap' }, [el('table', { class: 'debug-table capi-table' }, [
+            el('thead', {}, [el('tr', {}, [el('th', {}, ['Parameter']),
+              ...part.sessions.map((s) => el('th', { title: s.sessionId }, [shortId(s.sessionId)])), el('th', {}, ['Status'])])]),
+            el('tbody', {}, rows.map((d) => {
+              // the values of a parameter whose values disagree are marked; a missing one shows —
+              const disagree = new Set(d.values.filter((v) => v != null).map(String)).size > 1;
+              return el('tr', { class: 'diff-' + d.status }, [el('td', {}, [d.path]),
+                ...d.values.map((v) => el('td', { class: v == null ? 'is-missing' : disagree ? 'is-diff' : '' }, [val(v)])),
+                el('td', { class: 'hint' }, [capiStatus(d)])]);
+            })),
+          ])]) : el('p', { class: 'note' }, ['The payloads have the same parameters and values.']),
+        el('details', { class: 'capi-raw' }, [el('summary', {}, ['Raw events (masked)']),
+          ...found.map((s) => el('div', {}, [el('div', { class: 'sum-id' }, [s.sessionId]),
+            el('pre', {}, [s.event.raw.length > RAW_PREVIEW ? s.event.raw.slice(0, RAW_PREVIEW) + '\n…' : s.event.raw])]))]),
+      ]);
+    }));
+  }
+  capiEls['diff-only'].addEventListener('change', renderCapiResult);
+  const capiDelimited = (sep) => {
+    const cell = (v) => { const s = String(v ?? ''); return /[",\n\t]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return [['Part', 'Parameter', ...capiResult.ids, 'Status'],
+      // Request → Response per session: one row per field, one column per session
+      ...(capiResult.pairs.length ? [['Request time', (p) => p.request?.EventTime], ['Response time', (p) => p.response?.EventTime], ['Elapsed ms', (p) => p.elapsedMs]]
+        .map(([label, get]) => ['Request → Response', label, ...capiResult.pairs.map((p) => get(p) ?? ''), '']) : []),
+      ...capiResult.parts.flatMap((p) => p.diff.map((d) => [p.direction, d.path, ...d.values, capiStatus(d)]))]
+      .map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  };
+  capiEls.copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(capiDelimited('\t')); toast('Comparison copied: paste into Excel'); } catch (e) { toast('Clipboard blocked: use Download CSV'); }
+  });
+  capiEls.csv.addEventListener('click', () => download(`compare-apis-${capiResult.layer}.csv`, capiDelimited(','), 'text/csv'));
+
+  capiEls.run.addEventListener('click', async () => {
+    let ids = latest() ? [] : capiIds();
+    const layer = capiLayer();
+    const lines = [];
+    let key = '';
+    const show = (busy) => capiEls.status.replaceChildren(...[
+      ...(key ? [['ok', `Logged in (${splunkEls.mode.value === 'web' ? 'Splunk Web session, token' : 'session key'} ${window.TraceSplunk.maskKey(key)})`]] : []),
+      ...lines, ...(busy ? [['busy', busy]] : []),
+    ].map(([cls, text]) => el('li', { class: cls }, [text])));
+    if (!capi.pattern.trim()) { lines.push(['problem', `Enter the ${layer} API pattern.`]); show(); return; }
+    if (!latest() && ids.length < 2) { lines.push(['problem', 'Enter at least 2 session IDs to compare.']); show(); return; }
+    if (!state.sources.some((s) => s.enabled && s.source.trim() && window.TraceSpl.sourceLayer(state, s) === layer)) {
+      lines.push(['problem', `No enabled ${layer} source in Settings › Rule.`]); show(); return;
+    }
+    const range = window.TraceSpl.timeRange(state);
+    if (!range && capiEls.range.value === 'custom') { lines.push(['problem', 'Time range From … To: enter From and/or To, or pick a preset.']); show(); return; }
+    lines.push(['ok', `${layer} ${capi.pattern.trim()} · ${capi.part === 'both' ? 'Request and Response' : capi.part} · ${latest() ? `latest ${window.TraceSpl.latestCount(capi.latestN)}` : ids.length} sessions · time ${range ? `From / To (${state.startTime || 'open'} … ${state.endTime || 'open'})` : capiEls.range.selectedOptions[0].textContent}`]);
+    const steps = { login: 'Logging in…', job: 'Creating the search job…', wait: 'Search running…', results: 'Fetching the results…' };
+    capiEls.run.disabled = true;
+    capiEls.copy.disabled = true;
+    capiEls.csv.disabled = true;
+    capiResult = null;
+    renderCapiResult();
+    try {
+      // 2) / 4) Latest Sessions: the Latest sessions query finds the session IDs first
+      if (latest()) {
+        capiLatest = { ids: [], query: '' };
+        renderCapiQuery();
+        let sid = '';
+        const query = latestQuery();
+        const res = await window.TraceSplunk.run({
+          base: splunkEls.url.value, mode: splunkEls.mode.value, username: splunkEls.user.value.trim(), password: splunkEls.pass.value,
+          insecure: capiEls.insecure.checked, earliest: range ? '' : capiEls.range.value, query,
+          onStatus: (s) => {
+            if (s.sessionKey) key = s.sessionKey;
+            if (s.sid && s.sid !== sid) { sid = s.sid; lines.push(['ok', `Latest sessions query: search job (access id) ${sid}`]); }
+            show('Latest sessions query: ' + (s.step === 'wait' ? `search running… ${Math.round(s.progress * 100)}%, ${s.results} results` : steps[s.step]));
+          },
+        });
+        const [head = [], ...rows] = window.TraceImport.parseCsv(res.csv);
+        const col = head.indexOf('sessionId');
+        ids = [...new Set(rows.map((r) => String(r[col] ?? '').trim()).filter(Boolean))];
+        lines.push([ids.length < 2 ? 'problem' : 'ok', `Latest sessions query: ${ids.length} session${ids.length === 1 ? '' : 's'} with ${layer} ${capi.pattern.trim()}`
+          + (ids.length ? ` (${ids.join(', ')})` : '')]);
+        if (ids.length < 2) throw new Error(`fewer than 2 sessions with ${layer} ${capi.pattern.trim()} in the time range: nothing to compare.`);
+        capiLatest = { ids, query };
+        renderCapiQuery();
+      }
+      // one search per direction (Request query, then Response query)
+      const events = [];
+      for (const direction of capiDirections()) {
+        let sid = '';
+        const res = await window.TraceSplunk.run({
+          base: splunkEls.url.value, mode: splunkEls.mode.value, username: splunkEls.user.value.trim(), password: splunkEls.pass.value,
+          insecure: capiEls.insecure.checked, earliest: range ? '' : capiEls.range.value,
+          query: capiQuery(direction),
+          onStatus: (s) => {
+            if (s.sessionKey) key = s.sessionKey;
+            if (s.sid && s.sid !== sid) { sid = s.sid; lines.push(['ok', `${direction} query: search job (access id) ${sid}`]); }
+            show(`${direction} query: ` + (s.step === 'wait' ? `search running… ${Math.round(s.progress * 100)}%, ${s.results} results` : steps[s.step]));
+          },
+        });
+        const [head = [], ...rows] = window.TraceImport.parseCsv(res.csv);
+        const at = Object.fromEntries(['EventTime', 'sessionId', 'Direction', 'Endpoint', '_raw'].map((c) => [c, head.indexOf(c)]));
+        if (rows.length && (at.sessionId < 0 || at._raw < 0)) throw new Error(`${direction} query: the results have no sessionId / _raw column (got: ${head.join(', ') || 'nothing'})`);
+        const got = rows.map((r) => ({ EventTime: String(r[at.EventTime] ?? ''), sessionId: String(r[at.sessionId] ?? ''),
+          Direction: direction, Endpoint: at.Endpoint < 0 ? '' : String(r[at.Endpoint] ?? ''), raw: String(r[at._raw] ?? '') }));
+        lines.push(['ok', `${direction} query: ${got.length.toLocaleString()} ${layer} ${direction.toLowerCase()} events of the API`]);
+        events.push(...got);
+      }
+      show(events.length ? 'Masking…' : '');
+      // Data Masking rules on each event (same key: the same value gets the same mask in every session)
+      let masked = 0;
+      for (const ev of events) {
+        const m = await window.TraceMask.maskText(ev.raw, mask.rules, { key: mask.key });
+        masked += m.counts.reduce((a, b) => a + b, 0);
+        ev.raw = m.text;
+      }
+      if (events.length) lines.push(['ok', `Mask: ${masked.toLocaleString()} values masked by ${mask.rules.filter((r) => r.on).length} rules`]);
+      capiResult = { layer, pattern: capi.pattern.trim(), ids, ...window.TraceCompare.compareApis(events, ids, capiDirections()) };
+      capiResult.parts.forEach((p) => {
+        const found = p.sessions.filter((s) => s.event).length;
+        const differs = p.diff.filter((d) => d.status !== 'same').length;
+        lines.push([found < ids.length ? 'problem' : 'ok', `${p.direction}: found in ${found} of ${ids.length} sessions`
+          + (found < ids.length ? ` (none for ${p.sessions.filter((s) => !s.event).map((s) => s.sessionId).join(', ')})` : '')
+          + (found > 1 ? ` · ${differs} parameter${differs === 1 ? ' differs or is' : 's differ or are'} missing` : '')]);
+      });
+      const found = new Set(capiResult.parts.flatMap((p) => p.sessions.filter((s) => s.event).map((s) => s.sessionId))).size;
+      ['count-capi', 'count-capi-results'].forEach((id) => { document.getElementById(id).textContent = `${found}/${ids.length}`; });
+      document.getElementById('capi-results-info').textContent = `${layer} ${capiResult.pattern} · ${capi.part === 'both' ? 'Request and Response' : capi.part} · found in ${found} of ${ids.length} sessions`;
+      capiEls.copy.disabled = false;
+      capiEls.csv.disabled = false;
+      renderCapiResult();
+      show();
+      showTab('capi-results');
+    } catch (err) {
+      lines.push(['problem', err.message]);
+      show();
+    } finally {
+      splunkEls.pass.value = '';
+      splunkConnInfo();
+      capiEls.run.disabled = false;
+    }
+  });
+  renderCapi();
+
   const TAB_KEY = 'tracezline.tab';
 
-  // Main tabs Settings, Session Explorer and Session Finder, each with its own row of tabs: Settings has
-  // splunk (Splunk), settings (Rule) and mask (Data Masking); Session Explorer spl (Query), file (Call Flow)
-  // and compare (Call Details); Session Finder mining (Query) and mining-results (Sessions). A pane is shown for the selected tab only;
+  // Main tabs Settings, Session Explorer, Session Finder and Compare APIs, each with its own row of tabs:
+  // Settings has splunk (Splunk), settings (Rule) and mask (Data Masking); Session Explorer spl (Query),
+  // file (Call Flow) and compare (Call Details); Session Finder mining (Query) and mining-results
+  // (Sessions); Compare APIs capi (Query) and capi-results (API result). A pane is shown for the selected tab only;
   // a main tab reopens the sub-tab last shown in it.
   const groups = {
     settings: { row: document.getElementById('settings-tabs'), last: 'settings' },
     source: { row: document.getElementById('source-tabs'), last: 'spl' },
     mining: { row: document.getElementById('mining-tabs'), last: 'mining' },
+    capi: { row: document.getElementById('capi-tabs'), last: 'capi' },
   };
   function showTab(name) {
     const tabs = [...document.querySelectorAll('.tab[data-tab]')];
@@ -2293,6 +2554,6 @@
     showTab('compare');
     document.getElementById('cmp-mock').click();
   } else {
-    showTab({ flow: 'file', file: 'file', mock: 'file', compare: 'compare', mask: 'mask', mining: 'mining', 'mining-results': 'mining-results', settings: 'settings', splunk: 'splunk' }[savedTab] || 'spl');
+    showTab({ flow: 'file', file: 'file', mock: 'file', compare: 'compare', mask: 'mask', mining: 'mining', 'mining-results': 'mining-results', capi: 'capi', 'capi-results': 'capi-results', settings: 'settings', splunk: 'splunk' }[savedTab] || 'spl');
   }
 })();

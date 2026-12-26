@@ -167,3 +167,50 @@ test('diffRows: same, differs, only A / only B, repeated paths numbered', () => 
   assert.deepStrictEqual(d.map((r) => `${r.path}:${r.status}`), ['a|x:same', 'a|y:differs', 'l:same', 'l #2:differs', 'onlyA:only A', 'onlyB:only B']);
   assert.deepStrictEqual(d[1], { path: 'a|y', a: '2', b: '3', status: 'differs' });
 });
+
+test('diffMany: one column per payload; same, differs, missing (and a missing payload)', () => {
+  const { diffMany } = require('../js/compare.js');
+  const d = diffMany([[['a', '1'], ['b', 'x'], ['c', 'q']], [['a', '1'], ['b', 'y']], null]);
+  assert.deepStrictEqual(d.map((r) => [r.path, r.status]), [['a', 'missing'], ['b', 'missing'], ['c', 'missing']]);
+  const two = diffMany([[['a', '1'], ['b', 'x'], ['r', '1'], ['r', '2']], [['a', '1'], ['b', 'y'], ['r', '1'], ['r', '3'], ['z', '0']]]);
+  assert.deepStrictEqual(two.map((r) => [r.path, r.status, r.values]), [
+    ['a', 'same', ['1', '1']], ['b', 'differs', ['x', 'y']], ['r', 'same', ['1', '1']], ['r #2', 'differs', ['2', '3']], ['z', 'missing', [null, '0']]]);
+});
+
+test('compareApis: each session\'s first call per direction, in the order of the IDs', () => {
+  const { compareApis } = require('../js/compare.js');
+  const ev = (sessionId, Direction, body, EventTime = '2026-12-26 10:00:00.000') => ({ sessionId, Direction, EventTime, Endpoint: '/application/confirm', raw: `x - /application/confirm - ${Direction} - ${JSON.stringify(body)}` });
+  const events = [
+    ev('s2', 'Request', { amount: 5, cur: 'VND' }),
+    ev('s1', 'Request', { amount: 7, cur: 'VND' }),
+    ev('s1', 'Request', { amount: 99 }), // a second call: not compared
+    ev('s1', 'Response', { status: 'OK' }),
+  ];
+  const r = compareApis(events, ['s1', 's2', 's3'], ['Request', 'Response']);
+  assert.deepStrictEqual(r.parts.map((p) => p.direction), ['Request', 'Response']);
+  const [req, res] = r.parts;
+  assert.deepStrictEqual(req.sessions.map((s) => [s.sessionId, s.calls, s.structure && s.structure.kind]), [['s1', 2, 'JSON'], ['s2', 1, 'JSON'], ['s3', 0, null]]);
+  assert.deepStrictEqual(req.diff.map((d) => [d.path, d.values, d.status]), [['amount', ['7', '5', null], 'missing'], ['cur', ['VND', 'VND', null], 'missing']]);
+  assert.deepStrictEqual(res.sessions.map((s) => !!s.event), [true, false, false]);
+  // two sessions with both payloads: same / differs
+  const two = compareApis(events, ['s1', 's2'], ['Request']).parts[0].diff;
+  assert.deepStrictEqual(two.map((d) => [d.path, d.status]), [['amount', 'differs'], ['cur', 'same']]);
+});
+
+test('compareApis, both directions: the response is the session\'s first at or after its request; pairs per session', () => {
+  const { compareApis } = require('../js/compare.js');
+  const ev = (sessionId, Direction, EventTime, body) => ({ sessionId, Direction, EventTime, Endpoint: '/a', raw: JSON.stringify(body) });
+  const events = [
+    ev('s1', 'Response', '2026-12-26 09:59:59.000', { status: 'EARLY' }), // before the request: not its response
+    ev('s1', 'Request', '2026-12-26 10:00:00.000', { n: 1 }),
+    ev('s1', 'Response', '2026-12-26 10:00:01.250', { status: 'OK' }),
+    ev('s2', 'Request', '2026-12-26 11:00:00.000', { n: 2 }),
+  ];
+  const r = compareApis(events, ['s1', 's2'], ['Request', 'Response']);
+  assert.deepStrictEqual(r.parts[1].sessions.map((s) => s.event && JSON.parse(s.event.raw).status), ['OK', null]);
+  assert.deepStrictEqual(r.pairs.map((p) => [p.sessionId, !!p.request, !!p.response, p.elapsedMs]), [['s1', true, true, 1250], ['s2', true, false, null]]);
+  // one direction: no pairs, the first response
+  const one = compareApis(events, ['s1', 's2'], ['Response']);
+  assert.deepStrictEqual(one.pairs, []);
+  assert.strictEqual(JSON.parse(one.parts[0].sessions[0].event.raw).status, 'EARLY');
+});
