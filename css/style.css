@@ -472,9 +472,9 @@ details[open] > summary.icon-after::after { content: " \25BE"; }
 
 /* API Trace */
 .mining-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 6px 0; }
-.mining-countries-bar { display: flex; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.mining-countries-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 6px; }
 .mining-countries-bar .field-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
-.mining-countries { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.mining-countries { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-left: 10px; }
 .mining-countries .na { color: var(--muted); }
 .mining-table-wrap { flex: none; max-height: 50vh; min-height: 0; }
 .mining-table-wrap:empty, .mining-table-wrap:has(table:empty) { display: none; }

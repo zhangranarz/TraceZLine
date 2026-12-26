@@ -1865,22 +1865,24 @@
   const splunkConnInfo = () => {
     const url = splunkEls.url.value.trim();
     const user = splunkEls.user.value.trim();
-    document.getElementById('splunk-conn-info').textContent = [
+    const text = [
       splunkEls.mode.value === 'web' ? 'Splunk Web' : 'REST API',
       url || 'no Splunk URL',
       user ? `user ${user}` : 'no username',
       splunkEls.pass.value ? 'password entered' : 'no password',
     ].join(' · ');
+    ['splunk-conn-info', 'mining-conn-info'].forEach((id) => { document.getElementById(id).textContent = text; });
   };
   ['mode', 'url', 'user', 'pass'].forEach((k) => ['input', 'change'].forEach((e) => splunkEls[k].addEventListener(e, splunkConnInfo)));
   splunkConnInfo();
-  document.getElementById('btn-splunk-settings').addEventListener('click', () => {
+  const openSplunkSettings = () => {
     showTab('splunk');
     const section = document.getElementById('settings-splunk');
     section.open = true;
     section.scrollIntoView({ block: 'start' });
     (['url', 'user', 'pass'].map((k) => splunkEls[k]).find((x) => !x.value.trim()) || splunkEls.url).focus({ preventScroll: true });
-  });
+  };
+  ['btn-splunk-settings', 'btn-mining-settings'].forEach((id) => document.getElementById(id).addEventListener('click', openSplunkSettings));
 
   // GitHub Pages has no forwarding server: say how to get one.
   window.TraceSplunk.available().then((ok) => {
@@ -2013,6 +2015,7 @@
       show();
     } finally {
       splunkEls.pass.value = '';
+      splunkConnInfo();
       splunkBtn('run').disabled = false;
     }
   });
@@ -2064,7 +2067,7 @@
   // For one Module of the Source table, the last session of an eComm or Enterprise API in each chosen
   // Country: one Splunk search over those countries' sources of that layer (TraceSpl.generateMining).
   const MINING_KEY = 'tracezline.mining';
-  const minEls = Object.fromEntries(['note', 'module', 'layer', 'pattern', 'countries', 'mode', 'url', 'user', 'pass', 'range', 'insecure', 'run', 'copy', 'csv', 'status', 'table'].map((k) => [k, document.getElementById('mining-' + k)]));
+  const minEls = Object.fromEntries(['note', 'module', 'layer', 'pattern', 'countries', 'range', 'insecure', 'run', 'copy', 'csv', 'status', 'table'].map((k) => [k, document.getElementById('mining-' + k)]));
   let mining = { module: '', countries: [], pattern: 'application/submission', layer: 'eComm' };
   try { mining = { ...mining, ...JSON.parse(localStorage.getItem(MINING_KEY) || '{}') }; } catch (e) { /* ignore */ }
   const saveMining = () => { try { localStorage.setItem(MINING_KEY, JSON.stringify(mining)); } catch (e) { /* ignore */ } };
@@ -2105,7 +2108,7 @@
     // the same source path for two countries: like() gives both events to the first
     const paths = chosen.map((c) => c.path);
     const shared = chosen.filter((c, i) => paths.indexOf(c.path) !== i).map((c) => c.country);
-    // collapsed Search terms still show what is chosen
+    // a collapsed Search & Run still shows what is chosen
     document.getElementById('mining-terms-hint').textContent = [mining.module || 'no Module',
       `${miningLayer()} ${mining.pattern ? `"${mining.pattern}"` : '(no API pattern)'}`,
       `${chosen.length} ${chosen.length === 1 ? 'country' : 'countries'}`].join(' · ');
@@ -2122,19 +2125,17 @@
   });
   document.getElementById('mining-none').addEventListener('click', () => { mining.countries = []; saveMining(); renderMining(); });
   document.getElementById('btn-copy-mining').addEventListener('click', () => copyQuery(document.getElementById('spl-mining').textContent, 'spl-mining'));
-  // Run in Splunk settings (not the password) are shared with Session Explorer › Query: a change in
-  // either panel is copied to the other and saved
-  const SHARED = ['mode', 'url', 'user', 'range', 'insecure'];
+  // Mode, URL, user and password are Settings › Splunk; time range and certificate are shared with
+  // Session Explorer › Query: a change in either panel is copied to the other and saved
+  const SHARED = ['range', 'insecure'];
   const copySplunk = (from, to) => SHARED.forEach((k) => {
     if (k === 'insecure') to[k].checked = from[k].checked; else to[k].value = from[k].value;
   });
-  const miningPlaceholder = () => { minEls.url.placeholder = minEls.mode.value === 'web' ? 'https://splunk-host:8000' : 'https://splunk-host:8089'; };
   SHARED.forEach((k) => {
-    minEls[k].addEventListener('change', () => { copySplunk(minEls, splunkEls); splunkPlaceholder(); miningPlaceholder(); saveSplunk(); splunkConnInfo(); });
-    splunkEls[k].addEventListener('change', () => { copySplunk(splunkEls, minEls); miningPlaceholder(); });
+    minEls[k].addEventListener('change', () => { copySplunk(minEls, splunkEls); saveSplunk(); });
+    splunkEls[k].addEventListener('change', () => { copySplunk(splunkEls, minEls); });
   });
   copySplunk(splunkEls, minEls);
-  miningPlaceholder();
   // the Source table, Splunk settings and Start / End time can change on other tabs
   ['tab-api-trace', 'tab-mining'].forEach((id) => document.getElementById(id).addEventListener('click', renderMining));
   window.TraceSplunk.available().then((ok) => {
@@ -2178,7 +2179,7 @@
     const lines = [];
     let key = '';
     const show = (busy) => minEls.status.replaceChildren(...[
-      ...(key ? [['ok', `Logged in (${minEls.mode.value === 'web' ? 'Splunk Web session, token' : 'session key'} ${window.TraceSplunk.maskKey(key)})`]] : []),
+      ...(key ? [['ok', `Logged in (${splunkEls.mode.value === 'web' ? 'Splunk Web session, token' : 'session key'} ${window.TraceSplunk.maskKey(key)})`]] : []),
       ...lines, ...(busy ? [['busy', busy]] : []),
     ].map(([cls, text]) => el('li', { class: cls }, [text])));
     if (!chosen.length) { lines.push(['problem', 'Choose a Module and at least one Country.']); show(); return; }
@@ -2195,7 +2196,7 @@
     try {
       let sid = '';
       const res = await window.TraceSplunk.run({
-        base: minEls.url.value, mode: minEls.mode.value, username: minEls.user.value.trim(), password: minEls.pass.value,
+        base: splunkEls.url.value, mode: splunkEls.mode.value, username: splunkEls.user.value.trim(), password: splunkEls.pass.value,
         insecure: minEls.insecure.checked, earliest: range ? '' : minEls.range.value,
         query: window.TraceSpl.generateMining(state, chosen, mining.pattern, miningLayer()),
         onStatus: (s) => {
@@ -2226,7 +2227,8 @@
       lines.push(['problem', err.message]);
       show();
     } finally {
-      minEls.pass.value = '';
+      splunkEls.pass.value = '';
+      splunkConnInfo();
       minEls.run.disabled = false;
     }
   });
