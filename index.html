@@ -45,16 +45,16 @@
             <label class="field size-s"><span>Module</span><select id="source-module" disabled><option value="">—</option></select></label>
         </div>
         <div class="row term-mode" role="radiogroup" aria-label="Search by">
-          <label class="check"><input type="radio" name="term-mode" value="session"> 1) Session IDs</label>
-          <label class="check"><input type="radio" name="term-mode" value="api:eComm"> 2) eComm API</label>
-          <label class="check"><input type="radio" name="term-mode" value="api:Enterprise"> 3) Enterprise API</label>
+          <label class="check" title="Events whose text has any of the terms"><input type="radio" name="term-mode" value="session"> 1) Search Terms</label>
+          <label class="check" title="Events whose sessionId (from the Session Rules) is one of the IDs"><input type="radio" name="term-mode" value="sid"> 2) Session IDs</label>
+          <label class="check"><input type="radio" name="term-mode" value="api:eComm"> 3) eComm API</label>
+          <label class="check"><input type="radio" name="term-mode" value="api:Enterprise"> 4) Enterprise API</label>
         </div>
         <div id="terms-session">
           <textarea id="terms" rows="4" spellcheck="false"></textarea>
         </div>
         <div id="terms-api" hidden>
           <label class="field size-m"><span><b id="api-layer-name">eComm</b> API pattern</span><input type="text" id="api-pattern" placeholder="/application/confirm" spellcheck="false" autocomplete="off"></label>
-          <p class="note">Finds the newest event of that layer (eComm or Enterprise) with this text, within the Time range below: the <b>Session query</b> below. Run in Splunk runs it first; its sessionId is then the search term of the Flow and Log queries. No sessionId: they are not run.</p>
           <label class="check" title="Call Flow (PlantUML, Sequence, Processing Rule) and Call Details keep only the first request with this API pattern, its response and the steps in between; the Flow table keeps every step"><input type="checkbox" id="api-focus" autocomplete="off"> Focus on the API pattern call <span class="hint">first request with the pattern → its response, in the diagrams, Processing Rule and Call Details</span></label>
         </div>
         <div class="sub-head">Run in Splunk</div>

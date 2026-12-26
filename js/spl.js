@@ -23,8 +23,9 @@
       { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*" OR "*FRAppLog*")', dirFilter: '("request:" OR "RESPONSE from" OR "Response:" OR "Response Body")' },
       { enabled: true, source: '/var/log/pods/spl-ms-*log', filter: '"<EAI>" "<SvcCode>"', dirFilter: '("Request Message" OR "Response Message")' },
     ],
-    // Search terms: 'session' uses the session IDs in terms; 'api' finds the newest event of the
-    // apiLayer (eComm or Enterprise) whose text has apiPattern, and searches for that event's session ID.
+    // Search terms: 'session' searches the event text for the terms; 'sid' also keeps only events
+    // whose sessionId is one of the terms; 'api' finds the newest event of the apiLayer (eComm or
+    // Enterprise) whose text has apiPattern, and searches for that event's session ID.
     termMode: 'session',
     terms: ['2576dfc8-495a-837a-8a2f291fd003d', '7f269c48-f03a-4fef-bc3007538ec1a2'],
     apiPattern: '/application/confirm',
@@ -388,7 +389,40 @@ __INDENT__
   // Log query: the raw events of the sources and search terms, oldest first
   // (sort 0 lifts Splunk's default 10,000-row limit on sort).
   function generateLogs(cfg) {
-    return [...baseSearch(cfg), '| sort 0 _time', '| eval EventTime=strftime(_time,"%Y-%m-%d %H:%M:%S.%3N")', '| table EventTime _raw'].join('\n') + '\n';
+    const out = baseSearch(cfg);
+    if (sidTerms(cfg).length) {
+      // Session IDs: the same sessionId as the Flow query (LayerName only when the session
+      // order is per layer), then only the events with one of the IDs
+      if (sessionOrders(cfg).length) out.push(layerNameLine(cfg));
+      out.push(...sessionIdLines(cfg), sidWhere(cfg));
+    }
+    return [...out, '| sort 0 _time', '| eval EventTime=strftime(_time,"%Y-%m-%d %H:%M:%S.%3N")', '| table EventTime _raw'].join('\n') + '\n';
+  }
+
+  // Session IDs mode: the IDs typed in the terms box; [] in any other mode
+  function sidTerms(cfg) {
+    return cfg.termMode === 'sid' ? cfg.terms.map((t) => t.trim()).filter(Boolean) : [];
+  }
+
+  // | where in(sessionId, "id1", "id2"): exact, case-sensitive
+  function sidWhere(cfg) {
+    return `| where in(sessionId, ${sidTerms(cfg).map(quoteTerm).join(', ')})`;
+  }
+
+  function layerNameLine(cfg) {
+    const layers = cfg.layers.filter((l) => l.name.trim());
+    return '| eval LayerName=case(' + layers.map((l) => `${l.match.trim()},"${l.name.trim()}"`).join(',\n    ') + ')';
+  }
+
+  // The session rules' rex lines and sessionId=case() (per layer) or coalesce()
+  function sessionIdLines(cfg) {
+    const sids = cfg.sessionRules.filter((r) => r.field.trim());
+    const out = sids.filter((r) => r.rex.trim()).map((r) => `| rex field=_raw "${r.rex.trim()}"`);
+    const orders = sessionOrders(cfg);
+    out.push(orders.length
+      ? '| eval sessionId=case(' + orders.map((o) => `LayerName="${o.layer}", coalesce(${o.fields.concat('"NA"').join(', ')})`).join(',\n    ') + ',\n    true(),"NA")'
+      : '| eval sessionId=coalesce(' + sids.map((r) => r.field.trim()).concat('"NA"').join(', ') + ')');
+    return out;
   }
 
   function generate(cfg) {
@@ -397,7 +431,7 @@ __INDENT__
     const layers = cfg.layers.filter((l) => l.name.trim());
     // One condition per line; events no layer condition matches are dropped. Layer=case() is
     // listed by layer number (stable for equal numbers).
-    out.push('| eval LayerName=case(' + layers.map((l) => `${l.match.trim()},"${l.name.trim()}"`).join(',\n    ') + ')');
+    out.push(layerNameLine(cfg));
     out.push('| where isnotnull(LayerName)');
     const byNumber = layers.slice().sort((a, b) => Number(a.layer) - Number(b.layer));
     out.push('| eval Layer=case(' + byNumber.map((l) => `LayerName="${l.name.trim()}",${l.layer}`).join(',\n    ') + ')');
@@ -439,12 +473,9 @@ __INDENT__
     const endpointOfLayer = (layer, f) => (f.length > 1 && !fieldNames.has(combined(layer)) ? combined(layer) : f.join(','));
     const apiRules = [...byLayer].map(([layer, f]) => `LayerName="${layer}",coalesce(${endpointOfLayer(layer, f)},"N/A"),\n    `).join('');
 
-    const sids = cfg.sessionRules.filter((r) => r.field.trim());
-    sids.filter((r) => r.rex.trim()).forEach((r) => out.push(`| rex field=_raw "${r.rex.trim()}"`));
-    const orders = sessionOrders(cfg);
-    out.push(orders.length
-      ? '| eval sessionId=case(' + orders.map((o) => `LayerName="${o.layer}", coalesce(${o.fields.concat('"NA"').join(', ')})`).join(',\n    ') + ',\n    true(),"NA")'
-      : '| eval sessionId=coalesce(' + sids.map((r) => r.field.trim()).concat('"NA"').join(', ') + ')');
+    out.push(...sessionIdLines(cfg));
+    // Session IDs: only the events whose sessionId is one of the IDs
+    if (sidTerms(cfg).length) out.push(sidWhere(cfg));
 
     // Indent is per layer name: layers can share a number (Enterprise and MS are both 2).
     const indentLine = '| eval Indent=case('
@@ -486,7 +517,7 @@ __INDENT__
       if (!String(cfg.apiPattern ?? '').trim()) warnings.push('No API pattern: the Session query takes the newest session of any event from the source.');
       if (!cfg.sources.some((s) => s.enabled && s.source.trim() && sourceLayer(cfg, s) === apiLayer(cfg))) warnings.push(`No enabled ${apiLayer(cfg) || 'top layer'} source: the Session query finds nothing.`);
       else if (!String(cfg.apiSession ?? '').trim()) warnings.push('The Session query has not run: the Flow and Log queries hold a placeholder for its sessionId until Run in Splunk runs it first.');
-    } else if (!cfg.terms.some((t) => t.trim())) warnings.push('No search terms: the query will scan every event from the sources.');
+    } else if (!cfg.terms.some((t) => t.trim())) warnings.push(cfg.termMode === 'sid' ? 'No session IDs: the query will scan every event from the sources.' : 'No search terms: the query will scan every event from the sources.');
     [['Start time', cfg.startTime], ['End time', cfg.endTime]].forEach(([label, v]) => {
       if (String(v ?? '').trim() && parseTime(v) == null) warnings.push(`${label} "${v}" is not a time like 2026-11-18 15:28:25.554; it is ignored.`);
     });

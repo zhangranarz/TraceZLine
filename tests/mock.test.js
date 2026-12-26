@@ -54,6 +54,15 @@ test('search terms keep only the listed sessions', () => {
   assert.ok(only.every((r) => r.sessionId === S2));
 });
 
+test('Session IDs keep only events whose sessionId is one of the IDs (exact)', () => {
+  const cfg = { ...spl.DEFAULT_CONFIG, termMode: 'sid' };
+  assert.strictEqual(sim.run(cfg, files, [S2.toUpperCase()]).length, 0);
+  const only = sim.run(cfg, files, [S2]);
+  assert.ok(only.length > 0);
+  assert.ok(only.every((r) => r.sessionId === S2));
+  assert.strictEqual(only.length, bySession(S2).length);
+});
+
 test('PlantUML: one diagram per session with nested calls and elapsed times', () => {
   const puml = simPuml();
   const blocks = puml.split(/(?=@startuml)/);

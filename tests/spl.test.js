@@ -472,6 +472,24 @@ test('Session query (eComm API): the newest eComm event with the API gives the s
   // Session IDs: unchanged, no Session query involved
   cfg.termMode = 'session';
   assert.ok(spl.generate(cfg).includes('("2576dfc8-495a-837a-8a2f291fd003d" OR "7f269c48-f03a-4fef-bc3007538ec1a2")'));
+  assert.ok(!spl.generate(cfg).includes('| where in(sessionId'));
+  assert.ok(!spl.generateLogs(cfg).includes('sessionId'));
+  // Session IDs: the same text search, then only events whose sessionId is one of them
+  cfg.termMode = 'sid';
+  const q = spl.generate(cfg);
+  assert.ok(q.includes('("2576dfc8-495a-837a-8a2f291fd003d" OR "7f269c48-f03a-4fef-bc3007538ec1a2")'));
+  const where = '| where in(sessionId, "2576dfc8-495a-837a-8a2f291fd003d", "7f269c48-f03a-4fef-bc3007538ec1a2")';
+  assert.ok(q.includes('true(),"NA")\n' + where + '\n'));
+  // the Log query: LayerName, the session rules and sessionId as in the Flow query, then the where
+  const logs = spl.generateLogs(cfg);
+  assert.ok(logs.includes('| eval LayerName=case('));
+  assert.ok(logs.includes('| rex field=_raw "' + cfg.sessionRules[0].rex));
+  assert.ok(logs.includes('true(),"NA")\n' + where + '\n| sort 0 _time\n'));
+  assert.ok(logs.endsWith('| table EventTime _raw\n'));
+  cfg.terms = [];
+  assert.ok(!spl.generate(cfg).includes('| where in(sessionId'));
+  assert.ok(!spl.generateLogs(cfg).includes('sessionId'));
+  assert.ok(spl.validate(cfg).some((w) => /No session IDs/.test(w)));
 });
 
 test('Session query (Enterprise API): Enterprise source and session order; an unknown layer falls back to eComm', () => {

@@ -263,7 +263,7 @@
       out.layers.forEach((l) => { if (l && l.name === 'WS') l.name = 'MS'; });
       [out.directions, out.sessionOrder, out.endpointRules].forEach((list) => (list || []).forEach((r) => { if (r && r.layer === 'WS') r.layer = 'MS'; }));
     }
-    if (out.termMode !== 'api') out.termMode = 'session';
+    if (!['api', 'sid'].includes(out.termMode)) out.termMode = 'session';
     if (!['eComm', 'Enterprise'].includes(out.apiLayer)) out.apiLayer = 'eComm';
     return out;
   }
@@ -364,7 +364,7 @@
     Object.keys(SECTIONS).forEach(renderList);
     document.getElementById('terms').value = state.terms.join('\n');
     document.getElementById('api-pattern').value = state.apiPattern;
-    document.querySelectorAll('input[name="term-mode"]').forEach((r) => { r.checked = r.value === (state.termMode === 'api' ? `api:${state.apiLayer}` : 'session'); });
+    document.querySelectorAll('input[name="term-mode"]').forEach((r) => { r.checked = r.value === (state.termMode === 'api' ? `api:${state.apiLayer}` : state.termMode); });
     document.getElementById('group-sources').checked = state.groupSources;
     document.getElementById('drop-no-direction').checked = state.dropNoDirection;
     document.getElementById('dir-word-rex').value = state.dirWordRex;
@@ -386,7 +386,7 @@
     document.getElementById('session-found').textContent = foundSession() || 'not run yet (Run in Splunk runs it first)';
     const n = state.terms.filter((t) => t.trim()).length;
     const api = state.termMode === 'api';
-    document.getElementById('terms-count').textContent = api ? `last session of ${state.apiLayer} ${state.apiPattern.trim() || '(no API)'}` : n + (n === 1 ? ' term' : ' terms');
+    document.getElementById('terms-count').textContent = api ? `last session of ${state.apiLayer} ${state.apiPattern.trim() || '(no API)'}` : state.termMode === 'sid' ? n + (n === 1 ? ' session ID' : ' session IDs') : n + (n === 1 ? ' term' : ' terms');
     document.getElementById('terms-session').hidden = api;
     document.getElementById('terms-api').hidden = !api;
     ['api-focus', 'flow-api-focus'].forEach((id) => { document.getElementById(id).checked = state.focusApiCall; });
@@ -729,7 +729,9 @@
     if (imported) {
       const range = window.TraceSpl.timeRange(state);
       const inRange = (r) => !range || ((range.from == null || r.time >= range.from) && (range.to == null || r.time <= range.to));
-      flowRows = imported.rows.filter((r) => (!terms.length || rowHasTerm(r, terms)) && inRange(r));
+      const sidMode = state.termMode === 'sid';
+      const hasSid = (r) => terms.includes(r.sessionId);
+      flowRows = imported.rows.filter((r) => (!terms.length || (sidMode ? hasSid(r) : rowHasTerm(r, terms))) && inRange(r));
       renderDebugTable(imported.trace);
     } else {
       const trace = [];
@@ -1938,7 +1940,7 @@
     try {
       // 0. Search terms by API: the Session query finds the newest eComm / Enterprise event with the
       // API pattern; its session ID is the search term of the Flow and Log queries. No session ID:
-      // stop, neither of them runs. (Session IDs: they run with the typed IDs.)
+      // stop, neither of them runs. (Search Terms: they run with the typed IDs.)
       if (state.termMode === 'api') {
         current = 'Session query';
         lastSession = { id: '', query: '' }; // a run that finds none leaves no older session behind
@@ -2148,7 +2150,7 @@
     const t = minEls.table;
     if (!miningResult) { t.replaceChildren(); return; }
     const useBtn = (sid) => {
-      const b = el('button', { type: 'button', title: 'Search this session: Search & Run › Session IDs, then Session Explorer › Query' }, ['Search terms']);
+      const b = el('button', { type: 'button', title: 'Search this session: Search & Run › Search Terms, then Session Explorer › Query' }, ['Search terms']);
       b.addEventListener('click', () => {
         state.termMode = 'session';
         state.terms = [sid];

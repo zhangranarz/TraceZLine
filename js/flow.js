@@ -214,6 +214,8 @@
       const order = spl.sessionOrders(cfg);
       const fields = order.length ? (order.find((o) => o.layer === ev.LayerName)?.fields ?? []) : cfg.sessionRules.map((sr) => sr.field);
       ev.sessionId = fields.map((f) => ev[f]).find((v) => v != null) ?? 'NA';
+      // Session IDs: | where in(sessionId, terms), exact
+      if (cfg.termMode === 'sid' && terms.length && !terms.includes(ev.sessionId)) { if (rec) rec.reason = 'Excluded: sessionId is not one of the Session IDs'; continue; }
       Object.assign(ev, extract(DGE_RE, r), extract(URL_RE, r));
       // The endpoint rule(s) of the event's layer, else N/A (eComm / Enterprise API).
       ev.Endpoint = endpointOf(ev);
