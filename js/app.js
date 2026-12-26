@@ -431,7 +431,7 @@
     state.apiPattern = e.target.value;
     update();
   });
-  // Focus on the API pattern call: one setting, in Search terms and in Flow Analysis
+  // Focus on the API pattern call: one setting, in Search terms and in Call Flow
   ['api-focus', 'flow-api-focus'].forEach((id) => document.getElementById(id).addEventListener('change', (e) => {
     state.focusApiCall = e.target.checked;
     update();
@@ -450,9 +450,9 @@
   // Start / End time are typed into a text box (2026-10-26 09:30, 2026/10/26 09:30:15.250,
   // 10/26/2026:09:30:00 …) or picked with the calendar button, which opens the browser's
   // date-time picker. The settings keep "2026-11-18 15:28:25.554".
-  // Each time is in three boxes: Search terms (Start / End time) and From / To of the Time range
-  // in Run in Splunk (Session Trace and API Trace). A change in one is copied to the others.
-  const TIME_BOXES = { startTime: ['start-time', 'splunk-from', 'mining-from'], endTime: ['end-time', 'splunk-to', 'mining-to'] };
+  // Start / End time are From / To of the Time range in Search & Run (Session Explorer) and in Run in
+  // Splunk (Session Finder). A change in one box is copied to the other.
+  const TIME_BOXES = { startTime: ['splunk-from', 'mining-from'], endTime: ['splunk-to', 'mining-to'] };
   const timeBoxes = (key) => TIME_BOXES[key].map((id) => document.getElementById(id));
   const timePicker = (id) => document.querySelector(`.time-picker[data-for="${id}"]`);
   function showTimes() {
@@ -480,7 +480,7 @@
       state.endTime = '';
       showTimes();
       update();
-      toast(`From / To cleared (also Start time / End time): Time range is ${e.target.selectedOptions[0].textContent}`);
+      toast(`From / To cleared: Time range is ${e.target.selectedOptions[0].textContent}`);
     }
     syncRangeSelects();
     if (value === 'custom') document.getElementById(id === 'mining-range' ? 'mining-from' : 'splunk-from').focus();
@@ -507,8 +507,8 @@
     const to = window.TraceSpl.parseTime(key === 'endTime' ? next : state.endTime);
     if (from != null && to != null && from >= to) {
       box.classList.add('invalid');
-      box.title = 'Start time must be earlier than End time';
-      if (fromPicker) toast('Start time must be earlier than End time');
+      box.title = 'From must be earlier than To';
+      if (fromPicker) toast('From must be earlier than To');
       return;
     }
     // the same time in the other boxes (the one typed in keeps its text until it is left)
@@ -527,7 +527,7 @@
     box.addEventListener('input', () => setTime(key, box.value, false, box));
     box.addEventListener('change', () => {
       if (!box.classList.contains('invalid')) box.value = state[key] || '';
-      else if (box.title.startsWith('Start time')) toast('Start time must be earlier than End time');
+      else if (box.title.startsWith('From must')) toast('From must be earlier than To');
     });
     const picker = timePicker(id);
     picker.addEventListener('input', () => {
@@ -576,7 +576,7 @@
   document.getElementById('btn-copy').addEventListener('click', () => copyQuery(generate(queryCfg()), 'spl'));
   document.getElementById('btn-copy-logs').addEventListener('click', () => copyQuery(generateLogs(queryCfg()), 'spl-logs'));
   document.getElementById('btn-copy-session').addEventListener('click', () => copyQuery(window.TraceSpl.generateSession(state), 'spl-session'));
-  // Session and Flow query (open at first) and Log query (hidden at first) sections remember if they were left open
+  // Search & Run, Session query and Query Setup (Flow and Log query) remember if they were left open
   document.querySelectorAll('.query-section').forEach((d) => {
     const key = `tracezline.${d.id.replace('-', '')}.open`;
     try { const v = localStorage.getItem(key); if (v) d.open = v === '1'; } catch (e) { /* ignore */ }
@@ -686,7 +686,7 @@
   let flowRows = [];
   const SLOW_MS = 1000;
 
-  // The Flow Analysis and Mock Test tabs share the flow pane; each keeps its own data.
+  // The Call Flow and Mock Test tabs share the flow pane; each keeps its own data.
   // `logs` and `imported` always hold the current tab's data; the other tab's waits in ctx.
   let mode = 'file';
   const ctx = { file: { logs: [], imported: null }, mock: { logs: [], imported: null } };
@@ -713,7 +713,7 @@
 
   // Search terms on imported rows: a term must appear in the row (as Splunk matches raw text).
   const rowHasTerm = (r, terms) => terms.some((t) => r.raw.toLowerCase().includes(t.toLowerCase()));
-  // The session IDs Flow Analysis keeps: the Search terms, or by API the session Run in Splunk found
+  // The session IDs Call Flow keeps: the Search terms, or by API the session Run in Splunk found
   // The session ID the Session query returned, kept while the Session query stays the same
   let lastSession = { id: '', query: '' };
   const foundSession = () => (state.termMode === 'api' && lastSession.query === window.TraceSpl.generateSession(state) ? lastSession.id : '');
@@ -1204,7 +1204,7 @@
     await importResult(file, await file.arrayBuffer());
   });
 
-  // An Excel / CSV Splunk result ({ name }, bytes) becomes the Flow Analysis rows.
+  // An Excel / CSV Splunk result ({ name }, bytes) becomes the Call Flow rows.
   async function importResult(file, buffer) {
     try {
       const table = await window.TraceImport.readTable(file.name, buffer);
@@ -1295,7 +1295,7 @@
     renderLogFiles();
   }
 
-  // Swap the flow pane to another tab's data (only Flow Analysis uses it now).
+  // Swap the flow pane to another tab's data (only Call Flow uses it now).
   function switchMode(next) {
     ctx[mode] = { logs, imported };
     mode = next;
@@ -1325,7 +1325,7 @@
 
   // ---------- compare ----------
 
-  // The API Analysis tab's own inputs; kept in memory only, like the other loaded files.
+  // The Call Details tab's own inputs; kept in memory only, like the other loaded files.
   const cmp = { excel: null, logs: [] };
   let cmpResult = null;
   const base = (p) => String(p ?? '').split(/[\\/]/).pop();
@@ -1855,12 +1855,12 @@
   splunkPlaceholder();
   const splunkHint = () => {
     document.getElementById('splunk-hint').textContent = splunkEls.api.checked
-      ? 'flow query → CSV · log query → log → Mask → API Analysis' : 'flow query → CSV (API Analysis not included)';
+      ? 'flow query → CSV · log query → log → Mask → Call Details' : 'flow query → CSV (Call Details not included)';
   };
   splunkEls.api.addEventListener('change', splunkHint);
   splunkHint();
 
-  // Mode, URL, user and password are in ⚙ Settings › Run in Splunk: Session Trace shows what is set
+  // Mode, URL, user and password are in Settings › Splunk: Session Explorer shows what is set
   // and a button that opens them (at the first empty one).
   const splunkConnInfo = () => {
     const url = splunkEls.url.value.trim();
@@ -1875,7 +1875,7 @@
   ['mode', 'url', 'user', 'pass'].forEach((k) => ['input', 'change'].forEach((e) => splunkEls[k].addEventListener(e, splunkConnInfo)));
   splunkConnInfo();
   document.getElementById('btn-splunk-settings').addEventListener('click', () => {
-    showTab('settings');
+    showTab('splunk');
     const section = document.getElementById('settings-splunk');
     section.open = true;
     section.scrollIntoView({ block: 'start' });
@@ -1889,14 +1889,15 @@
     splunkEls.note.textContent = 'Not available here: Splunk only answers this page through the local server. '
       + 'Run python tools/serve.py and open http://localhost:8765/.';
     splunkEls.note.classList.add('problem');
+    splunkEls.note.hidden = false;
   });
 
   function splunkStatus(lines) {
     splunkEls.status.replaceChildren(...lines.map(([cls, text]) => el('li', { class: cls }, [text])));
   }
 
-  // One run, four steps: the flow query (CSV) goes into Flow Analysis; the log query (raw events)
-  // is masked by the Mask rules; API Analysis then maps the CSV lines to the masked log events.
+  // One run, four steps: the flow query (CSV) goes into Call Flow; the log query (raw events)
+  // is masked by the Mask rules; Call Details then maps the CSV lines to the masked log events.
   splunkBtn('run').addEventListener('click', async () => {
     const steps = { login: 'Logging in…', job: 'Creating the search job…', wait: 'Search running…', results: 'Fetching the results as CSV…' };
     const range = window.TraceSpl.timeRange(state);
@@ -1951,7 +1952,7 @@
         update();
       }
       const runCfg = queryCfg();
-      // 1. Flow query -> CSV -> Flow Analysis
+      // 1. Flow query -> CSV -> Call Flow
       current = 'Flow query';
       const res = await window.TraceSplunk.run({ ...opts, query: generate(runCfg) });
       const table = window.TraceImport.parseCsv(res.csv);
@@ -1966,13 +1967,13 @@
         await loadSplunkResult();
         const sessions = new Set((imported?.rows || []).map((r) => r.sessionId)).size;
         lines.push(imported?.rows?.length
-          ? ['ok', `In Flow Analysis: ${imported.rows.length.toLocaleString()} flow rows, ${sessions} sessions.`]
-          : ['problem', 'The results have no flow rows (the table needs the Flow or ServiceInfo column); see Flow Analysis > Debug.']);
+          ? ['ok', `In Call Flow: ${imported.rows.length.toLocaleString()} flow rows, ${sessions} sessions.`]
+          : ['problem', 'The results have no flow rows (the table needs the Flow or ServiceInfo column); see Call Flow > Debug.']);
         document.querySelectorAll('.splunk-view').forEach((b) => { b.disabled = !imported?.rows?.length; });
       }
-      // Without API Analysis the log query, masking and mapping are not needed
+      // Without Call Details the log query, masking and mapping are not needed
       if (!splunkEls.api.checked) {
-        lines.push(['ok', 'API Analysis not included: the log query, masking and mapping were skipped.']);
+        lines.push(['ok', 'Call Details not included: the log query, masking and mapping were skipped.']);
         show();
         return;
       }
@@ -1992,8 +1993,8 @@
       const left = mask.results.reduce((t, r) => t + r.left.length, 0);
       lines.push([left ? 'problem' : 'ok', `Mask: ${masked.toLocaleString()} values masked by ${mask.rules.filter((r) => r.on).length} rules`
         + (left ? `; ${left} values still look sensitive (see Data Masking)` : '')]);
-      show('API Analysis…');
-      // 4. API Analysis: the flow CSV against the masked log. The CSV's session IDs are masked the
+      show('Call Details…');
+      // 4. Call Details: the flow CSV against the masked log. The CSV's session IDs are masked the
       // same way (same key, same fakes), or no line would agree with its log event.
       const flowTable = window.TraceImport.toFlowRows(table, state);
       const sids = await window.TraceMask.maskSessionIds(flowTable.rows, mask.results, { key: mask.key });
@@ -2003,8 +2004,8 @@
       cmpResult = null;
       setCmpLogs(mask.results.map((r) => ({ name: window.TraceMask.maskedName(r.name), text: r.text })));
       lines.push(cmpResult
-        ? ['ok', `API Analysis: ${cmpResult.mapped.toLocaleString()} of ${cmpResult.rows.length.toLocaleString()} lines mapped to a log event. Open a tab below.`]
-        : ['problem', 'API Analysis could not run; see the API Analysis tab.']);
+        ? ['ok', `Call Details: ${cmpResult.mapped.toLocaleString()} of ${cmpResult.rows.length.toLocaleString()} lines mapped to a log event. Open a tab below.`]
+        : ['problem', 'Call Details could not run; see the Call Details tab.']);
       show();
       document.querySelectorAll('.splunk-tab').forEach((b) => { b.disabled = false; });
     } catch (err) {
@@ -2046,10 +2047,10 @@
     return [...bySource].map(([file, raws]) => ({ name: file, text: raws.join('\n') + '\n' }));
   }
 
-  // Flow Analysis and Mock Test keep their own data: the results go to Flow Analysis.
+  // Call Flow and Mock Test keep their own data: the results go to Call Flow.
   async function loadSplunkResult() {
     if (mode !== 'file') switchMode('file');
-    logDebug('info', `Splunk search ${splunkResult.sid}: results loaded into Flow Analysis`);
+    logDebug('info', `Splunk search ${splunkResult.sid}: results loaded into Call Flow`);
     await importResult({ name: `splunk-${splunkResult.sid}.csv` }, new TextEncoder().encode(splunkResult.csv).buffer);
   }
 
@@ -2059,7 +2060,7 @@
     showView(b.dataset.view);
   }));
 
-  // ---------- API Trace ----------
+  // ---------- Session Finder ----------
   // For one Module of the Source table, the last session of an eComm or Enterprise API in each chosen
   // Country: one Splunk search over those countries' sources of that layer (TraceSpl.generateMining).
   const MINING_KEY = 'tracezline.mining';
@@ -2121,7 +2122,7 @@
   });
   document.getElementById('mining-none').addEventListener('click', () => { mining.countries = []; saveMining(); renderMining(); });
   document.getElementById('btn-copy-mining').addEventListener('click', () => copyQuery(document.getElementById('spl-mining').textContent, 'spl-mining'));
-  // Run in Splunk settings (not the password) are shared with Session Trace › Query: a change in
+  // Run in Splunk settings (not the password) are shared with Session Explorer › Query: a change in
   // either panel is copied to the other and saved
   const SHARED = ['mode', 'url', 'user', 'range', 'insecure'];
   const copySplunk = (from, to) => SHARED.forEach((k) => {
@@ -2146,7 +2147,7 @@
     const t = minEls.table;
     if (!miningResult) { t.replaceChildren(); return; }
     const useBtn = (sid) => {
-      const b = el('button', { type: 'button', title: 'Search this session: Search terms › Session IDs, then Session Trace › Query' }, ['Search terms']);
+      const b = el('button', { type: 'button', title: 'Search this session: Search & Run › Session IDs, then Session Explorer › Query' }, ['Search terms']);
       b.addEventListener('click', () => {
         state.termMode = 'session';
         state.terms = [sid];
@@ -2213,10 +2214,14 @@
       lines.push([miningResult.missing.length ? 'problem' : 'ok', `Last session found for ${got.length} of ${chosen.length} countries`
         + (miningResult.missing.length ? `; none for ${miningResult.missing.join(', ')}` : '')]);
       document.getElementById('count-mining').textContent = `${got.length}/${chosen.length}`;
+      document.getElementById('count-mining-results').textContent = `${got.length}/${chosen.length}`;
+      document.getElementById('mining-results-info').textContent = lines[lines.length - 1][1]
+        + ` · ${mining.module} · ${miningLayer()} ${mining.pattern.trim()}`;
       minEls.copy.disabled = !got.length;
       minEls.csv.disabled = !got.length;
       renderMiningTable();
       show();
+      showTab('mining-results');
     } catch (err) {
       lines.push(['problem', err.message]);
       show();
@@ -2229,11 +2234,12 @@
 
   const TAB_KEY = 'tracezline.tab';
 
-  // Two rows of tabs: Session Trace and API Trace; under Session Trace its own tabs spl (Query), file
-  // (Flow Analysis), compare (API Analysis) and mask (Data Masking). A pane is shown for the selected
-  // tab only; Session Trace reopens the last of its tabs.
-  // Main tabs with their own tab row (Session Trace, API Trace) reopen the sub-tab last shown in them
+  // Main tabs Settings, Session Explorer and Session Finder, each with its own row of tabs: Settings has
+  // splunk (Splunk), settings (Rule) and mask (Data Masking); Session Explorer spl (Query), file (Call Flow)
+  // and compare (Call Details); Session Finder mining (Query) and mining-results (Sessions). A pane is shown for the selected tab only;
+  // a main tab reopens the sub-tab last shown in it.
   const groups = {
+    settings: { row: document.getElementById('settings-tabs'), last: 'settings' },
     source: { row: document.getElementById('source-tabs'), last: 'spl' },
     mining: { row: document.getElementById('mining-tabs'), last: 'mining' },
   };
@@ -2269,9 +2275,9 @@
   renderAll();
   clearFlow();
 
-  // Demo links: #compare opens API Analysis with the mock pair loaded, #mask Mask with the mock logs.
-  // Old #mock links (the Mock Test tab is gone) open Flow Analysis. Otherwise reopen the last tab
-  // (the old single Flow tab and the old Mock Test tab map to Flow Analysis).
+  // Demo links: #compare opens Call Details with the mock pair loaded, #mask Mask with the mock logs.
+  // Old #mock links (the Mock Test tab is gone) open Call Flow. Otherwise reopen the last tab
+  // (the old single Flow tab and the old Mock Test tab map to Call Flow).
   let savedTab = 'spl';
   try { savedTab = localStorage.getItem(TAB_KEY) || 'spl'; } catch (e) { /* ignore */ }
   if (location.hash.startsWith('#mock')) {
@@ -2283,6 +2289,6 @@
     showTab('compare');
     document.getElementById('cmp-mock').click();
   } else {
-    showTab({ flow: 'file', file: 'file', mock: 'file', compare: 'compare', mask: 'mask', mining: 'mining', settings: 'settings' }[savedTab] || 'spl');
+    showTab({ flow: 'file', file: 'file', mock: 'file', compare: 'compare', mask: 'mask', mining: 'mining', 'mining-results': 'mining-results', settings: 'settings', splunk: 'splunk' }[savedTab] || 'spl');
   }
 })();

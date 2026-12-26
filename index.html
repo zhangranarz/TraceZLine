@@ -16,63 +16,60 @@
   <main class="layout">
     <section class="preview">
       <div class="tabs main-tabs" role="tablist" aria-label="Main">
-        <button type="button" role="tab" class="tab" id="tab-source" aria-controls="source-tabs" data-main="source">Session Trace</button>
-        <button type="button" role="tab" class="tab" id="tab-api-trace" aria-controls="mining-tabs" data-main="mining">API Trace <span id="count-mining" class="hint"></span></button>
-        <button type="button" role="tab" class="tab" id="tab-settings" aria-controls="pane-settings" data-tab="settings" title="Settings: Sources, Layers, rules, params and output columns"><span class="tab-icon" aria-hidden="true">⚙</span> Settings</button>
+        <button type="button" role="tab" class="tab" id="tab-settings" aria-controls="settings-tabs" data-main="settings" title="Settings: Splunk (connection), Rule (Sources, Layers, rules, params, output columns) and Data Masking"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></g><g fill="currentColor"><circle cx="10.5" cy="4" r="1.8"/><circle cx="5" cy="8" r="1.8"/><circle cx="9" cy="12" r="1.8"/></g></svg> Settings</button>
+        <button type="button" role="tab" class="tab" id="tab-source" aria-controls="source-tabs" data-main="source"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 12.5 6.5 5l3.5 6 3.5-7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="2.5" cy="12.5" r="1.7"/><circle cx="6.5" cy="5" r="1.7"/><circle cx="10" cy="11" r="1.7"/><circle cx="13.5" cy="3.5" r="1.7"/></g></svg> Session Explorer</button>
+        <button type="button" role="tab" class="tab" id="tab-api-trace" aria-controls="mining-tabs" data-main="mining"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M2 8h12"/><path d="M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14c-1.8-1.7-2.6-3.7-2.6-6S6.2 3.7 8 2z"/></g></svg> Session Finder <span id="count-mining" class="hint"></span></button>
       </div>
-      <div class="tabs sub-tabs" role="tablist" id="source-tabs" aria-label="Session Trace">
-        <button type="button" role="tab" class="tab" id="tab-spl" aria-controls="pane-spl" data-tab="spl">Query <span id="line-count" class="hint"></span></button>
-        <button type="button" role="tab" class="tab" id="tab-file" aria-controls="pane-flow" data-tab="file">Flow Analysis <span id="count-file" class="hint"></span></button>
-        <button type="button" role="tab" class="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare">API Analysis <span id="count-compare" class="hint"></span></button>
-        <button type="button" role="tab" class="tab" id="tab-mask" aria-controls="pane-mask" data-tab="mask">Data Masking <span id="count-mask" class="hint"></span></button>
+      <div class="tabs sub-tabs" role="tablist" id="source-tabs" aria-label="Session Explorer">
+        <button type="button" role="tab" class="tab" id="tab-spl" aria-controls="pane-spl" data-tab="spl"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></g></svg> Query <span id="line-count" class="hint"></span></button>
+        <button type="button" role="tab" class="tab" id="tab-file" aria-controls="pane-flow" data-tab="file"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2v12M12.5 2v12"/><path d="M3.5 5.5h9M10.5 3.5l2 2-2 2"/><path d="M12.5 10.5h-9M5.5 8.5l-2 2 2 2"/></g></svg> Call Flow <span id="count-file" class="hint"></span></button>
+        <button type="button" role="tab" class="tab" id="tab-compare" aria-controls="pane-compare" data-tab="compare"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5c-1.6 0-2 .7-2 2v1.6c0 .9-.6 1.6-1.5 1.9.9.3 1.5 1 1.5 1.9v1.6c0 1.3.4 2 2 2"/><path d="M10.5 2.5c1.6 0 2 .7 2 2v1.6c0 .9.6 1.6 1.5 1.9-.9.3-1.5 1-1.5 1.9v1.6c0 1.3-.4 2-2 2"/></g></svg> Call Details <span id="count-compare" class="hint"></span></button>
       </div>
 
-      <div class="tabs sub-tabs" role="tablist" id="mining-tabs" aria-label="API Trace" hidden>
-        <button type="button" role="tab" class="tab" id="tab-mining" aria-controls="pane-mining" data-tab="mining">Query</button>
+      <div class="tabs sub-tabs" role="tablist" id="settings-tabs" aria-label="Settings" hidden>
+        <button type="button" role="tab" class="tab" id="tab-splunk" aria-controls="pane-splunk" data-tab="splunk"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1.8v3M10 1.8v3"/><path d="M4 4.8h8v2.7a4 4 0 0 1-8 0z"/><path d="M8 11.5v2.7"/></g></svg> Splunk</button>
+        <button type="button" role="tab" class="tab" id="tab-settings-rules" aria-controls="pane-settings" data-tab="settings"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5l1.2 1.2L5.3 2.6M2 8l1.2 1.2L5.3 7.1M2 12.5l1.2 1.2 2.1-2.1"/><path d="M7.5 3.6H14M7.5 8.1H14M7.5 12.6H14"/></g></svg> Rule</button>
+        <button type="button" role="tab" class="tab" id="tab-mask" aria-controls="pane-mask" data-tab="mask"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/></g></svg> Data Masking <span id="count-mask" class="hint"></span></button>
+      </div>
+
+      <div class="tabs sub-tabs" role="tablist" id="mining-tabs" aria-label="Session Finder" hidden>
+        <button type="button" role="tab" class="tab" id="tab-mining" aria-controls="pane-mining" data-tab="mining"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></g></svg> Query</button>
+        <button type="button" role="tab" class="tab" id="tab-mining-results" aria-controls="pane-mining-results" data-tab="mining-results"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.2h12M2 9.8h12M6.5 6.2v7.3"/></g></svg> Sessions <span id="count-mining-results" class="hint"></span></button>
       </div>
 
       <div class="pane" id="pane-spl" role="tabpanel" aria-labelledby="tab-spl">
-      <details class="query-section search-terms" id="search-terms" open>
-        <summary>Search terms <span class="hint" id="terms-count"></span></summary>
+      <details class="query-section search-terms splunk-run" id="search-run" open>
+        <summary>Search &amp; Run <span class="hint"><span id="terms-count"></span> · <span id="splunk-hint">flow query → CSV · log query → log → Mask → Call Details</span></span></summary>
         <div class="row source-pick">
             <label class="field size-s"><span>Country</span><select id="source-country" disabled><option value="">—</option></select></label>
             <label class="field size-s"><span>Module</span><select id="source-module" disabled><option value="">—</option></select></label>
-          <span class="hint">from the Source table (Settings › Sources): sets each source's path</span>
         </div>
         <div class="row term-mode" role="radiogroup" aria-label="Search by">
           <label class="check"><input type="radio" name="term-mode" value="session"> 1) Session IDs</label>
-          <label class="check"><input type="radio" name="term-mode" value="api:eComm"> 2) Last session of an eComm API</label>
-          <label class="check"><input type="radio" name="term-mode" value="api:Enterprise"> 3) Last session of an Enterprise API</label>
+          <label class="check"><input type="radio" name="term-mode" value="api:eComm"> 2) eComm API</label>
+          <label class="check"><input type="radio" name="term-mode" value="api:Enterprise"> 3) Enterprise API</label>
         </div>
         <div id="terms-session">
-          <p class="note">One per line (or comma separated), e.g. session IDs. Each is quoted and joined with OR. Leave empty to drop the line.</p>
           <textarea id="terms" rows="4" spellcheck="false"></textarea>
         </div>
         <div id="terms-api" hidden>
           <label class="field size-m"><span><b id="api-layer-name">eComm</b> API pattern</span><input type="text" id="api-pattern" placeholder="/application/confirm" spellcheck="false" autocomplete="off"></label>
-          <p class="note">Finds the newest event of that layer (eComm or Enterprise) with this text, within Start / End time or the Run in Splunk time range: the <b>Session query</b> below. Run in Splunk runs it first; its sessionId is then the search term of the Flow and Log queries. No sessionId: they are not run.</p>
-          <label class="check" title="Flow Analysis (PlantUML, Sequence, Processing Rule) and API Analysis keep only the first request with this API pattern, its response and the steps in between; the Flow table keeps every step"><input type="checkbox" id="api-focus" autocomplete="off"> Focus on the API pattern call <span class="hint">first request with the pattern → its response, in the diagrams, Processing Rule and API Analysis</span></label>
+          <p class="note">Finds the newest event of that layer (eComm or Enterprise) with this text, within the Time range below: the <b>Session query</b> below. Run in Splunk runs it first; its sessionId is then the search term of the Flow and Log queries. No sessionId: they are not run.</p>
+          <label class="check" title="Call Flow (PlantUML, Sequence, Processing Rule) and Call Details keep only the first request with this API pattern, its response and the steps in between; the Flow table keeps every step"><input type="checkbox" id="api-focus" autocomplete="off"> Focus on the API pattern call <span class="hint">first request with the pattern → its response, in the diagrams, Processing Rule and Call Details</span></label>
         </div>
-        <div class="row">
-          <label class="field size-m"><span>Start time <em>optional</em></span><span class="time-box"><input type="text" id="start-time" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="start-time" title="Pick from a calendar" aria-label="Pick Start time from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="start-time" step="0.001" tabindex="-1" aria-hidden="true"></span></label>
-          <label class="field size-m"><span>End time <em>optional</em></span><span class="time-box"><input type="text" id="end-time" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="end-time" title="Pick from a calendar" aria-label="Pick End time from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="end-time" step="0.001" tabindex="-1" aria-hidden="true"></span></label>
-        </div>
-        <p class="note">Pick a date and time (calendar and clock), to the millisecond. Only events from Start time to End time (both included). Adds earliest/latest to the search and a | where on _time for the milliseconds. Leave empty for no limit. The same times as From / To of the Time range in Run in Splunk.</p>
-      </details>
-        <details class="splunk-run" id="splunk-run">
-          <summary>Run in Splunk <span class="hint" id="splunk-hint">flow query → CSV · log query → log → Mask → API Analysis</span></summary>
-          <p class="note" id="splunk-note">Runs both queries below in Splunk through this local server (<code>python tools/serve.py</code>), which forwards the calls to Splunk: the REST API (management port, usually 8089) or Splunk Web (the browser UI, e.g. port 8000). Mode, Splunk URL, Username and Password are in ⚙ Settings › Run in Splunk. The flow query's CSV goes into Flow Analysis; the log query's raw events are masked with the Mask rules, then API Analysis maps the CSV lines to the masked log. With Include API Analysis off, only the flow query runs.</p>
+        <div class="sub-head">Run in Splunk</div>
+          <p class="note" id="splunk-note" hidden></p>
           <div class="row splunk-conn">
             <span class="hint" id="splunk-conn-info"></span>
-            <button type="button" id="btn-splunk-settings" title="Mode, Splunk URL, Username and Password: ⚙ Settings › Run in Splunk">⚙ Connection settings</button>
+            <button type="button" id="btn-splunk-settings" title="Mode, Splunk URL, Username and Password: Settings › Splunk"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></g><g fill="currentColor"><circle cx="10.5" cy="4" r="1.8"/><circle cx="5" cy="8" r="1.8"/><circle cx="9" cy="12" r="1.8"/></g></svg> Connection settings</button>
           </div>
           <div class="row splunk-actions">
-            <label class="field size-s" title="A preset up to now, or From … To: a date and time range (the same as Start time / End time in Search terms)"><span>Time range</span><select id="splunk-range"><option value="-15m">Last 15 minutes</option><option value="-60m">Last 60 minutes</option><option value="-4h">Last 4 hours</option><option value="-24h" selected>Last 24 hours</option><option value="-7d">Last 7 days</option><option value="">All time (slow)</option><option value="custom">From … To (date and time)</option></select></label>
-            <span class="range-custom" data-range="splunk-range" hidden><label class="field size-m"><span>From <em>Start time</em></span><span class="time-box"><input type="text" id="splunk-from" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="splunk-from" title="Pick from a calendar" aria-label="Pick From from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="splunk-from" step="0.001" tabindex="-1" aria-hidden="true"></span></label><label class="field size-m"><span>To <em>End time</em></span><span class="time-box"><input type="text" id="splunk-to" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="splunk-to" title="Pick from a calendar" aria-label="Pick To from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="splunk-to" step="0.001" tabindex="-1" aria-hidden="true"></span></label></span>
+            <label class="field size-s" title="A preset up to now, or From … To: a date and time range, to the millisecond"><span>Time range</span><select id="splunk-range"><option value="-15m">Last 15 minutes</option><option value="-60m">Last 60 minutes</option><option value="-4h">Last 4 hours</option><option value="-24h" selected>Last 24 hours</option><option value="-7d">Last 7 days</option><option value="">All time (slow)</option><option value="custom">From … To (date and time)</option></select></label>
+            <span class="range-custom" data-range="splunk-range" hidden><label class="field size-m"><span>From</span><span class="time-box"><input type="text" id="splunk-from" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="splunk-from" title="Pick from a calendar" aria-label="Pick From from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="splunk-from" step="0.001" tabindex="-1" aria-hidden="true"></span></label><label class="field size-m"><span>To</span><span class="time-box"><input type="text" id="splunk-to" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="splunk-to" title="Pick from a calendar" aria-label="Pick To from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="splunk-to" step="0.001" tabindex="-1" aria-hidden="true"></span></label></span>
             <label class="check"><input type="checkbox" id="splunk-insecure"> Accept a self-signed certificate</label>
-            <label class="check" title="Off: only the flow query runs (CSV → Flow Analysis); the log query, masking and API Analysis are skipped"><input type="checkbox" id="splunk-api"> Include API Analysis</label>
+            <label class="check" title="Off: only the flow query runs (CSV → Call Flow); the log query, masking and Call Details are skipped"><input type="checkbox" id="splunk-api"> Include Call Details</label>
             <span class="spacer"></span>
-            <button type="button" id="btn-splunk-run" class="primary">Login &amp; Run</button>
+            <button type="button" id="btn-splunk-run" class="primary" title="Log in to Splunk (Settings › Splunk), then run the queries of this session: Call Flow, and Call Details when included">Trace Session</button>
             <button type="button" id="btn-splunk-csv" disabled title="Save the flow query results as a .csv file">Download CSV</button>
             <button type="button" id="btn-splunk-log" disabled title="Save the log query results as log files, before masking (Mask has the masked files)">Download log</button>
           </div>
@@ -83,7 +80,7 @@
             <button type="button" class="splunk-view" data-view="sequence" disabled>Sequence</button>
             <button type="button" class="splunk-view" data-view="rules" disabled>Processing Rule</button>
             <button type="button" class="splunk-tab" data-tab="mask" disabled>Data Masking</button>
-            <button type="button" class="splunk-tab" data-tab="compare" disabled>API Analysis</button>
+            <button type="button" class="splunk-tab" data-tab="compare" disabled>Call Details</button>
           </div>
           <ol id="splunk-status" class="splunk-status"></ol>
           <pre id="splunk-csv" class="splunk-csv" tabindex="0" hidden></pre>
@@ -97,8 +94,9 @@
           </div>
           <pre id="spl-session" tabindex="0"></pre>
         </details>
-        <details class="query-section" id="base-query" open>
-          <summary>Flow query <span class="hint">one row per step of each session (CSV → Flow Analysis)</span></summary>
+        <details class="query-section" id="spl-queries" open>
+          <summary>Query Setup <span class="hint">Flow query → Call Flow · Log query → Data Masking → Call Details</span></summary>
+          <div class="sub-head first">Flow query <span class="hint">one row per step of each session (CSV → Call Flow)</span></div>
           <div class="preview-bar query-bar">
             <span class="spacer"></span>
             <button type="button" id="btn-copy" class="primary">Copy</button>
@@ -106,9 +104,7 @@
           </div>
           <ul id="warnings" class="warnings"></ul>
           <pre id="spl" tabindex="0"></pre>
-        </details>
-        <details class="query-section" id="log-query">
-          <summary>Log query <span class="hint">raw events of the Source and Search terms, sorted by time</span></summary>
+          <div class="sub-head">Log query <span class="hint">raw events of the Sources and search terms, sorted by time</span></div>
           <div class="preview-bar query-bar">
             <span class="spacer"></span>
             <button type="button" id="btn-copy-logs">Copy</button>
@@ -121,8 +117,8 @@
       <div class="pane" id="pane-flow" role="tabpanel" aria-labelledby="tab-file" data-mode="file" hidden>
         <div class="flow-bar">
           <label class="btn primary-btn file-only" title="Load raw log files (or a Splunk EventTime/PopulatedLog export) and run the query logic on them">Local File<input type="file" id="log-files" multiple hidden></label>
-          <label class="check"><input type="checkbox" id="use-terms" autocomplete="off"> Only sessions in Search terms</label>
-          <label class="check" id="flow-focus-opt" title="The same option as in Session Trace › Query › Search terms: PlantUML, Sequence, Processing Rule and API Analysis keep only the first request with the API pattern, its response and the steps in between" hidden><input type="checkbox" class="api-focus-box" id="flow-api-focus" autocomplete="off"> Focus on the API pattern call</label>
+          <label class="check"><input type="checkbox" id="use-terms" autocomplete="off"> Only sessions in Search &amp; Run</label>
+          <label class="check" id="flow-focus-opt" title="The same option as in Session Explorer › Query › Search &amp; Run: PlantUML, Sequence, Processing Rule and Call Details keep only the first request with the API pattern, its response and the steps in between" hidden><input type="checkbox" class="api-focus-box" id="flow-api-focus" autocomplete="off"> Focus on the API pattern call</label>
           <select id="session-filter" aria-label="Session"></select>
           <span class="spacer"></span>
         </div>
@@ -264,8 +260,8 @@
           <div id="mining-countries" class="mining-countries"></div>
         </details>
         <details class="splunk-run" id="mining-splunk" open>
-          <summary>Run in Splunk <span class="hint">API Trace query → last session per Country</span></summary>
-          <p class="note" id="mining-splunk-note">Runs the API Trace query below in Splunk through this local server (<code>python tools/serve.py</code>), which forwards the calls to Splunk: the REST API (management port, usually 8089) or Splunk Web (the browser UI, e.g. port 8000). The password is only sent to log in and is not saved. Mode, URL and user are shared with ⚙ Settings › Run in Splunk; time range and certificate with Run in Splunk in Session Trace › Query.</p>
+          <summary>Run in Splunk <span class="hint">Query Setup → last session per Country</span></summary>
+          <p class="note" id="mining-splunk-note">Runs the query in Query Setup below in Splunk through this local server (<code>python tools/serve.py</code>), which forwards the calls to Splunk: the REST API (management port, usually 8089) or Splunk Web (the browser UI, e.g. port 8000). The password is only sent to log in and is not saved. Mode, URL and user are shared with Settings › Splunk; time range and certificate with Session Explorer › Query › Search &amp; Run.</p>
           <div class="row">
             <label class="field size-s"><span>Mode</span><select id="mining-mode"><option value="rest">REST API (8089)</option><option value="web">Splunk Web (8000)</option></select></label>
             <label class="field size-m"><span>Splunk URL <em>scheme, host and port</em></span><input type="text" id="mining-url" placeholder="https://splunk-host:8089" spellcheck="false" autocomplete="off"></label>
@@ -273,19 +269,16 @@
             <label class="field size-s"><span>Password</span><input type="password" id="mining-pass" autocomplete="current-password"></label>
           </div>
           <div class="row splunk-actions">
-            <label class="field size-s" title="A preset up to now, or From … To: a date and time range (the same as Start time / End time in Search terms)"><span>Time range</span><select id="mining-range"><option value="-15m">Last 15 minutes</option><option value="-60m">Last 60 minutes</option><option value="-4h">Last 4 hours</option><option value="-24h" selected>Last 24 hours</option><option value="-7d">Last 7 days</option><option value="">All time (slow)</option><option value="custom">From … To (date and time)</option></select></label>
-            <span class="range-custom" data-range="mining-range" hidden><label class="field size-m"><span>From <em>Start time</em></span><span class="time-box"><input type="text" id="mining-from" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="mining-from" title="Pick from a calendar" aria-label="Pick From from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="mining-from" step="0.001" tabindex="-1" aria-hidden="true"></span></label><label class="field size-m"><span>To <em>End time</em></span><span class="time-box"><input type="text" id="mining-to" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="mining-to" title="Pick from a calendar" aria-label="Pick To from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="mining-to" step="0.001" tabindex="-1" aria-hidden="true"></span></label></span>
+            <label class="field size-s" title="A preset up to now, or From … To: a date and time range, to the millisecond (shared with Session Explorer › Query › Search &amp; Run)"><span>Time range</span><select id="mining-range"><option value="-15m">Last 15 minutes</option><option value="-60m">Last 60 minutes</option><option value="-4h">Last 4 hours</option><option value="-24h" selected>Last 24 hours</option><option value="-7d">Last 7 days</option><option value="">All time (slow)</option><option value="custom">From … To (date and time)</option></select></label>
+            <span class="range-custom" data-range="mining-range" hidden><label class="field size-m"><span>From</span><span class="time-box"><input type="text" id="mining-from" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="mining-from" title="Pick from a calendar" aria-label="Pick From from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="mining-from" step="0.001" tabindex="-1" aria-hidden="true"></span></label><label class="field size-m"><span>To</span><span class="time-box"><input type="text" id="mining-to" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="mining-to" title="Pick from a calendar" aria-label="Pick To from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="mining-to" step="0.001" tabindex="-1" aria-hidden="true"></span></label></span>
             <label class="check"><input type="checkbox" id="mining-insecure"> Accept a self-signed certificate</label>
             <span class="spacer"></span>
-            <button type="button" id="mining-run" class="primary">Login &amp; Run</button>
-            <button type="button" id="mining-copy" disabled title="Copy the result table (paste into Excel)">Copy</button>
-            <button type="button" id="mining-csv" disabled title="Save the result table as CSV">Download CSV</button>
+            <button type="button" id="mining-run" class="primary" title="Log in to Splunk, then find the latest session of the API pattern in each chosen Country">Find Sessions</button>
           </div>
           <ol id="mining-status" class="splunk-status"></ol>
         </details>
-        <div class="table-wrap mining-table-wrap"><table id="mining-table" class="debug-table"></table></div>
         <details class="query-section" id="mining-query">
-          <summary>API Trace query <span class="hint">what Login &amp; Run sends to Splunk</span></summary>
+          <summary>Query Setup <span class="hint">what Find Sessions sends to Splunk</span></summary>
           <div class="preview-bar query-bar">
             <span class="spacer"></span>
             <button type="button" id="btn-copy-mining">Copy</button>
@@ -294,6 +287,15 @@
         </details>
       </div>
 
+      <div class="pane" id="pane-mining-results" role="tabpanel" aria-labelledby="tab-mining-results" hidden>
+        <div class="flow-bar">
+          <span class="hint" id="mining-results-info">No sessions yet: run Find Sessions in Session Finder › Query.</span>
+          <span class="spacer"></span>
+          <button type="button" id="mining-copy" disabled title="Copy the result table (paste into Excel)">Copy</button>
+          <button type="button" id="mining-csv" disabled title="Save the result table as CSV">Download CSV</button>
+        </div>
+        <div class="table-wrap mining-table-wrap"><table id="mining-table" class="debug-table"></table></div>
+      </div>
       <div class="pane" id="pane-mask" role="tabpanel" aria-labelledby="tab-mask" hidden>
         <div class="flow-bar">
           <label class="btn primary-btn" title="Log or text files to mask; they are read in this browser only">Upload<input type="file" id="mask-files" multiple hidden></label>
@@ -322,24 +324,25 @@
         </div>
         <div class="log-preview-wrap"><pre id="mask-preview" class="log-preview" tabindex="0"></pre></div>
       </div>
-      <div class="pane settings-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <div class="pane settings-pane" id="pane-splunk" role="tabpanel" aria-labelledby="tab-splunk" hidden>
           <details open id="settings-splunk">
-            <summary>Run in Splunk <span class="hint">Session Trace › Query › Login &amp; Run</span></summary>
-            <p class="note">The Splunk that Login &amp; Run in Session Trace › Query logs in to. Mode, URL and user are saved in this browser and shared with API Trace › Query; the password is only sent to log in and is not saved.</p>
+            <summary>Run in Splunk <span class="hint">Session Explorer › Query › Search &amp; Run › Trace Session</span></summary>
+            <p class="note">The Splunk that Trace Session (Session Explorer › Query) and Find Sessions (Session Finder › Query) log in to. Mode, URL and user are saved in this browser and shared with Session Finder › Query; the password is only sent to log in and is not saved.</p>
             <div class="row">
-              <label class="field size-s"><span>Mode</span><select id="splunk-mode"><option value="rest">REST API (8089)</option><option value="web">Splunk Web (8000)</option></select></label>
+              <label class="field size-m"><span>Mode</span><select id="splunk-mode"><option value="rest">REST API (8089)</option><option value="web">Splunk Web (8000)</option></select></label>
               <label class="field size-m"><span>Splunk URL <em>scheme, host and port</em></span><input type="text" id="splunk-url" placeholder="https://splunk-host:8089" spellcheck="false" autocomplete="off"></label>
               <label class="field size-s"><span>Username</span><input type="text" id="splunk-user" spellcheck="false" autocomplete="username"></label>
               <label class="field size-s"><span>Password</span><input type="password" id="splunk-pass" autocomplete="current-password"></label>
             </div>
           </details>
-
+      </div>
+      <div class="pane settings-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings-rules" hidden>
           <details open>
             <summary>Sources <span class="hint">source="…" blocks joined with OR</span></summary>
             <label class="check"><input type="checkbox" id="group-sources"> Group each source in its own ( )</label>
             <div class="source-map">
               <label class="btn" title="An Excel (.xlsx) or CSV table: Country, Module, then one column per layer (eComm, Enterprise, MS, Host) with its source= path">Source table<input type="file" id="source-table" accept=".xlsx,.csv,.txt" hidden></label>
-              <span class="hint" id="source-map-info">Upload a table, then pick Country and Module in Session Trace › Query › Search terms; each source gets its layer's path.</span>
+              <span class="hint" id="source-map-info">Upload a table, then pick Country and Module in Session Explorer › Query › Search &amp; Run; each source gets its layer's path.</span>
             </div>
             <div id="list-sources"></div>
             <button type="button" class="add" data-add="sources">+ Add source</button>

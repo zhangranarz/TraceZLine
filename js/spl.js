@@ -29,7 +29,7 @@
     terms: ['2576dfc8-495a-837a-8a2f291fd003d', '7f269c48-f03a-4fef-bc3007538ec1a2'],
     apiPattern: '/application/confirm',
     apiLayer: 'eComm',
-    // With termMode 'api': the diagrams and API Analysis keep only the first request with apiPattern
+    // With termMode 'api': the diagrams and Call Details keep only the first request with apiPattern
     // (of apiLayer), its response and the steps in between.
     focusApiCall: true,
     // Optional time window, "2026-11-18 15:28:25.554" (milliseconds optional); empty = no limit.
@@ -358,7 +358,7 @@ __INDENT__
     return out.join('\n') + '\n';
   }
 
-  // API Trace: per country, the newest event of a layer (eComm) with the API pattern, its session ID
+  // Session Finder: per country, the newest event of a layer (eComm) with the API pattern, its session ID
   // and its endpoint. countries: [{ country, path }], the layer's source= path of each country (from
   // the Source table). One search over all their sources; Country comes from the source path, and
   // dedup Country after the newest-first sort keeps each country's last event.
