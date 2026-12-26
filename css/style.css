@@ -520,7 +520,7 @@ details[open] > summary.icon-after::after { content: " \25BE"; }
 .cmp-diff-head h3 { font-size: 15px; margin: 8px 0 4px; }
 .cmp-diff-head button { margin-left: auto; }
 .cmp-diff-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
-/* Compare APIs › API result: one card and one column per session */
+/* Session Comparer › API result: one card and one column per session */
 .capi-part { margin-bottom: 18px; }
 .capi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin: 6px 0; }
 .capi-cards .sum-card div { overflow-wrap: anywhere; }

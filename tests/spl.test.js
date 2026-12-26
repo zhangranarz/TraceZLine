@@ -559,7 +559,7 @@ test('DGEEndpoint and URL rex come from the settings; empty uses the default', (
   assert.ok(spl.validate(cfg).some((w) => /DGEEndpoint rex is empty/.test(w)));
 });
 
-test('Compare APIs query: the layer\'s sources, API and session IDs, then exact IDs, direction and endpoint', () => {
+test('Session Comparer query: the layer\'s sources, API and session IDs, then exact IDs, direction and endpoint', () => {
   const cfg = spl.clone(spl.DEFAULT_CONFIG);
   const q = spl.generateCompareApi(cfg, { layer: 'Enterprise', pattern: '/Application/Confirm', sessionIds: ['a1', ' b2 ', ''], part: 'both' });
   assert.ok(q.startsWith('source="/var/log/pods/spl-banking-*log"\n\t("[SPLHostMessage]" OR "[MightyHostMessage]")\n\t("[Request]" OR "[Response]")\n"/Application/Confirm"\n("a1" OR "b2")\n'));
@@ -587,7 +587,7 @@ test('Compare APIs query: the layer\'s sources, API and session IDs, then exact 
   assert.ok(e.includes('| eval Endpoint=coalesce(eCommEndpoint,"N/A")'));
 });
 
-test('Latest sessions query (Compare APIs 3): the n newest eComm sessions of the API; n 2 to 20, default 2', () => {
+test('Latest sessions query (Session Comparer 3): the n newest eComm sessions of the API; n 2 to 20, default 2', () => {
   const cfg = spl.clone(spl.DEFAULT_CONFIG);
   const q = spl.generateLatestSessions(cfg, { layer: 'eComm', pattern: '/application/confirm', n: 7 });
   assert.ok(q.startsWith('source="/var/log/pods/spl-banking-*log"\n\t("[SPLMessage]" OR "[MightyMessage]")\n\t("- Request -" OR "- Response -")\n"/application/confirm"\n'));
@@ -598,7 +598,7 @@ test('Latest sessions query (Compare APIs 3): the n newest eComm sessions of the
   assert.ok(spl.generateLatestSessions(cfg, { layer: 'eComm', pattern: '/a', n: 99 }).includes('| head 20\n'));
 });
 
-test('Latest sessions query (Compare APIs 4): Enterprise sources, session order and endpoint rule', () => {
+test('Latest sessions query (Session Comparer 4): Enterprise sources, session order and endpoint rule', () => {
   const cfg = spl.clone(spl.DEFAULT_CONFIG);
   const q = spl.generateLatestSessions(cfg, { layer: 'Enterprise', pattern: '/application/confirm' });
   assert.ok(q.startsWith('source="/var/log/pods/spl-banking-*log"\n\t("[SPLHostMessage]" OR "[MightyHostMessage]")\n\t("[Request]" OR "[Response]")\n"/application/confirm"\n'));
@@ -608,7 +608,7 @@ test('Latest sessions query (Compare APIs 4): Enterprise sources, session order 
   assert.ok(q.includes('| head 2\n'));
 });
 
-test('Compare APIs, Host: its source and session order; DGEEndpoint and SvcCode as the Endpoint (no Endpoint rule)', () => {
+test('Session Comparer, Host: its source and session order; DGEEndpoint and SvcCode as the Endpoint (no Endpoint rule)', () => {
   const cfg = spl.clone(spl.DEFAULT_CONFIG);
   const q = spl.generateCompareApi(cfg, { layer: 'Host', pattern: 'BA_ACCT_INFO_N3', sessionIds: ['a1', 'b2'], part: 'Request' });
   assert.ok(q.startsWith('source="/var/log/pods/spl-ms-*log"\n\t"<EAI>" "<SvcCode>"\n\t"Request Message"\n"BA_ACCT_INFO_N3"\n("a1" OR "b2")\n'));
@@ -622,7 +622,7 @@ test('Compare APIs, Host: its source and session order; DGEEndpoint and SvcCode 
   assert.ok(!spl.generateCompareApi(cfg, { layer: 'eComm', pattern: '/a', sessionIds: ['a1'], part: 'both' }).includes('DGEEndpoint'));
 });
 
-test('Compare APIs, MS: its source and direction words; URL and DGEEndpoint as the Endpoint (no Endpoint rule)', () => {
+test('Session Comparer, MS: its source and direction words; URL and DGEEndpoint as the Endpoint (no Endpoint rule)', () => {
   const cfg = spl.clone(spl.DEFAULT_CONFIG);
   const q = spl.generateCompareApi(cfg, { layer: 'MS', pattern: '/dge-enq/enq/customer/portfolio', sessionIds: ['a1', 'b2'], part: 'Response' });
   assert.ok(q.startsWith('source="/var/log/pods/spl-ms-*log"\n\t("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*" OR "*FRAppLog*")\n\t("RESPONSE from" OR "Response:" OR "Response Body")\n'));
@@ -631,4 +631,17 @@ test('Compare APIs, MS: its source and direction words; URL and DGEEndpoint as t
   assert.ok(q.includes('| rex field=_raw "' + cfg.urlRex + '"\n| rex field=_raw "' + cfg.dgeRex + '"\n| eval Endpoint=coalesce(mvjoin(mvappend(URL,DGEEndpoint)," · "),"N/A")\n| where like(lower(Endpoint), "%/dge-enq/enq/customer/portfolio%")\n'));
   assert.ok(spl.generateCompareApi(cfg, { layer: 'MS', pattern: '/x', sessionIds: ['a1'], part: 'Request' }).includes('\t"request:"\n'));
   assert.ok(spl.generateLatestSessions(cfg, { layer: 'MS', pattern: '/x' }).includes('mvappend(URL,DGEEndpoint)'));
+});
+
+test('Session Finder, Host and MS: their source filters and Endpoint (DGEEndpoint and SvcCode / URL and DGEEndpoint)', () => {
+  const cfg = spl.clone(spl.DEFAULT_CONFIG);
+  const countries = [{ country: 'VN', path: '/var/log/pods/vn-ms-*log' }];
+  const h = spl.generateMining(cfg, countries, 'BA_ACCT_INFO_N3', 'Host');
+  assert.ok(h.startsWith('(\n\t(\n\t\tsource="/var/log/pods/vn-ms-*log"\n\t\t"<EAI>" "<SvcCode>"\n\t\t("Request Message" OR "Response Message")\n\t)\n)\n"BA_ACCT_INFO_N3"\n'));
+  assert.ok(h.includes('coalesce(sidSessionId, sidSessionIdentity, sidWls)'));
+  assert.ok(h.includes('| eval Endpoint=coalesce(DGEEndpoint,"N/A").if(isnotnull(SvcCode)," · ".mvjoin(SvcCode,","),"")\n| sort 0 - _time\n| dedup Country\n'));
+  assert.ok(!h.includes('| where like('));
+  const m = spl.generateMining(cfg, countries, '/dge-enq/enq/customer/portfolio', 'MS');
+  assert.ok(m.includes('\t\t("*WSAppLog*" OR "*Apsect*" OR "*Aspect*" OR "*IDMAppLog*" OR "*FRAppLog*")\n'));
+  assert.ok(m.includes('| eval Endpoint=coalesce(mvjoin(mvappend(URL,DGEEndpoint)," · "),"N/A")\n'));
 });

@@ -378,15 +378,14 @@ __INDENT__
     const fields = order ? order.fields : rules.map((r) => r.field.trim());
     rules.filter((r) => fields.includes(r.field.trim())).forEach((r) => out.push(`| rex field=_raw "${r.rex.trim()}"`));
     out.push(`| eval sessionId=coalesce(${fields.join(', ')})`, '| where isnotnull(sessionId) AND isnotnull(Country)');
-    // Endpoint: the layer's endpoint rules (coalesce when there are several), else N/A
-    const eps = cfg.endpointRules.filter((r) => r.field.trim() && r.rex.trim() && String(r.layer ?? '').trim() === layer);
-    eps.forEach((r) => out.push(...endpointRexLines(r)));
-    out.push(`| eval Endpoint=coalesce(${eps.map((r) => r.field.trim()).concat('"N/A"').join(',')})`);
+    // Endpoint: the layer's endpoint rules (coalesce when there are several), else N/A; Host and MS
+    // (no rules): DGEEndpoint and SvcCode / URL and DGEEndpoint, as in Session Comparer
+    out.push(...compareEndpointLines(cfg, layer, ''));
     out.push('| sort 0 - _time', '| dedup Country', '| eval EventTime=strftime(_time,"%Y-%m-%d %H:%M:%S.%3N")', '| sort 0 Country', '| table Country EventTime sessionId Endpoint');
     return out.join('\n') + '\n';
   }
 
-  // Compare APIs: the layer's Endpoint, and only events whose Endpoint has the pattern (any case;
+  // Session Comparer: the layer's Endpoint, and only events whose Endpoint has the pattern (any case;
   // like() wildcards % and _ aside, the pattern is literal). A layer with Endpoint rules (eComm,
   // Enterprise) uses them; one without uses the built-in fields the Flow query uses: Host its
   // DGEEndpoint and SvcCode values ("DGEEndpoint · SvcCode,SvcCode"), MS (any other) its URL and
@@ -440,7 +439,7 @@ __INDENT__
     return kept.length === 1 ? kept[0] : '(' + kept.join(' OR ') + ')';
   }
 
-  // Compare APIs: the request and/or response events of one eComm or Enterprise API in the given
+  // Session Comparer: the request and/or response events of one eComm or Enterprise API in the given
   // sessions. The layer's sources with the API pattern and the session IDs (fast text search), then
   // that layer's session ID, direction and endpoint rules; only the IDs typed (exact), the chosen
   // direction(s) and events whose endpoint has the pattern (any case). Oldest first.
@@ -474,7 +473,7 @@ __INDENT__
     return out.join('\n') + '\n';
   }
 
-  // Compare APIs, latest sessions: the n newest sessions (by their last event) with an event of
+  // Session Comparer, latest sessions: the n newest sessions (by their last event) with an event of
   // the layer's API, newest first. The layer's sources with the API pattern, its session ID rules
   // and endpoint rules (the endpoint must have the pattern, any case). n: 2 to 20, default 2.
   const LATEST_MAX = 20;

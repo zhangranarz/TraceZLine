@@ -356,7 +356,7 @@
     });
   }
 
-  // Compare APIs: events [{ sessionId, Direction, EventTime, Endpoint, raw }] (oldest first) of the
+  // Session Comparer: events [{ sessionId, Direction, EventTime, Endpoint, raw }] (oldest first) of the
   // sessions, in the order the IDs were given. Per direction asked: each session's call (calls: how
   // many it made), its payload structure, and diffMany over the sessions' payloads, compared
   // separately. The request is the session's first; with both directions the response is the

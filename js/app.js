@@ -2089,6 +2089,7 @@
     minEls.pattern.value = mining.pattern;
     minEls.layer.value = mining.layer;
     document.getElementById('mining-layer-name').textContent = miningLayer();
+    document.getElementById('mining-layer-hint').textContent = { Host: ' (DGEEndpoint or SvcCode)', MS: ' (URL or DGEEndpoint)' }[miningLayer()] || '';
     const entries = miningEntries();
     minEls.countries.replaceChildren(...(entries.length ? entries.map((e) => {
       const box = el('input', { type: 'checkbox', value: e.country });
@@ -2236,7 +2237,7 @@
   });
   renderMining();
 
-  // ---------- Compare APIs ----------
+  // ---------- Session Comparer ----------
   // One eComm or Enterprise API across sessions: each session's first request and/or response of
   // the API (TraceSpl.generateCompareApi), masked with the Data Masking rules, then their payload
   // parameters side by side (TraceCompare.compareApis).
@@ -2497,10 +2498,10 @@
 
   const TAB_KEY = 'tracezline.tab';
 
-  // Main tabs Settings, Session Explorer, Session Finder and Compare APIs, each with its own row of tabs:
+  // Main tabs Settings, Session Explorer, Session Finder and Session Comparer, each with its own row of tabs:
   // Settings has splunk (Splunk), settings (Rule) and mask (Data Masking); Session Explorer spl (Query),
   // file (Call Flow) and compare (Call Details); Session Finder mining (Query) and mining-results
-  // (Sessions); Compare APIs capi (Query) and capi-results (API result). A pane is shown for the selected tab only;
+  // (Sessions); Session Comparer capi (Query) and capi-results (API result). A pane is shown for the selected tab only;
   // a main tab reopens the sub-tab last shown in it.
   const groups = {
     settings: { row: document.getElementById('settings-tabs'), last: 'settings' },

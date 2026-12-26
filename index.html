@@ -19,7 +19,7 @@
         <button type="button" role="tab" class="tab" id="tab-settings" aria-controls="settings-tabs" data-main="settings" title="Settings: Splunk (connection), Rule (Sources, Layers, rules, params, output columns) and Data Masking"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></g><g fill="currentColor"><circle cx="10.5" cy="4" r="1.8"/><circle cx="5" cy="8" r="1.8"/><circle cx="9" cy="12" r="1.8"/></g></svg> Settings</button>
         <button type="button" role="tab" class="tab" id="tab-source" aria-controls="source-tabs" data-main="source"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 12.5 6.5 5l3.5 6 3.5-7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><circle cx="2.5" cy="12.5" r="1.7"/><circle cx="6.5" cy="5" r="1.7"/><circle cx="10" cy="11" r="1.7"/><circle cx="13.5" cy="3.5" r="1.7"/></g></svg> Session Explorer</button>
         <button type="button" role="tab" class="tab" id="tab-api-trace" aria-controls="mining-tabs" data-main="mining"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M2 8h12"/><path d="M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14c-1.8-1.7-2.6-3.7-2.6-6S6.2 3.7 8 2z"/></g></svg> Session Finder <span id="count-mining" class="hint"></span></button>
-        <button type="button" role="tab" class="tab" id="tab-compare-apis" aria-controls="capi-tabs" data-main="capi" title="Compare one eComm or Enterprise API across sessions: request, response or both"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11M10.5 2.5 13 5l-2.5 2.5"/><path d="M14 11H3M5.5 8.5 3 11l2.5 2.5"/></g></svg> Compare APIs <span id="count-capi" class="hint"></span></button>
+        <button type="button" role="tab" class="tab" id="tab-compare-apis" aria-controls="capi-tabs" data-main="capi" title="Session Comparer: one eComm, Enterprise, Host or MS API across sessions, request, response or both"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11M10.5 2.5 13 5l-2.5 2.5"/><path d="M14 11H3M5.5 8.5 3 11l2.5 2.5"/></g></svg> Session Comparer <span id="count-capi" class="hint"></span></button>
       </div>
       <div class="tabs sub-tabs" role="tablist" id="source-tabs" aria-label="Session Explorer">
         <button type="button" role="tab" class="tab" id="tab-spl" aria-controls="pane-spl" data-tab="spl"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></g></svg> Query <span id="line-count" class="hint"></span></button>
@@ -33,7 +33,7 @@
         <button type="button" role="tab" class="tab" id="tab-mask" aria-controls="pane-mask" data-tab="mask"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/></g></svg> Data Masking <span id="count-mask" class="hint"></span></button>
       </div>
 
-      <div class="tabs sub-tabs" role="tablist" id="capi-tabs" aria-label="Compare APIs" hidden>
+      <div class="tabs sub-tabs" role="tablist" id="capi-tabs" aria-label="Session Comparer" hidden>
         <button type="button" role="tab" class="tab" id="tab-capi" aria-controls="pane-capi" data-tab="capi"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></g></svg> Query</button>
         <button type="button" role="tab" class="tab" id="tab-capi-results" aria-controls="pane-capi-results" data-tab="capi-results"><svg class="tab-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6 2.5v11M10 2.5v11M2 6.2h12"/></g></svg> API result <span id="count-capi-results" class="hint"></span></button>
       </div>
@@ -254,8 +254,8 @@
           <summary>Search &amp; Run <span class="hint"><span id="mining-terms-hint"></span> · last session per Country</span></summary>
           <div class="row mining-row">
             <label class="field size-s"><span>Module</span><select id="mining-module"></select></label>
-            <label class="field size-s"><span>API of</span><select id="mining-layer"><option value="eComm">eComm</option><option value="Enterprise">Enterprise</option></select></label>
-            <label class="field size-m"><span><b id="mining-layer-name">eComm</b> API pattern</span><input type="text" id="mining-pattern" placeholder="application/submission" spellcheck="false" autocomplete="off"></label>
+            <label class="field size-s"><span>API of</span><select id="mining-layer"><option value="eComm">eComm</option><option value="Enterprise">Enterprise</option><option value="Host">Host</option><option value="MS">MS</option></select></label>
+            <label class="field size-m"><span><b id="mining-layer-name">eComm</b> API pattern<span class="hint" id="mining-layer-hint"></span></span><input type="text" id="mining-pattern" placeholder="application/submission" spellcheck="false" autocomplete="off"></label>
           </div>
           <div class="mining-countries-bar">
             <span class="field-label">Country</span>
@@ -324,12 +324,12 @@
             <span class="range-custom" data-range="capi-range" hidden><label class="field size-m"><span>From</span><span class="time-box"><input type="text" id="capi-from" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="capi-from" title="Pick from a calendar" aria-label="Pick From from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="capi-from" step="0.001" tabindex="-1" aria-hidden="true"></span></label><label class="field size-m"><span>To</span><span class="time-box"><input type="text" id="capi-to" placeholder="YYYY-MM-DD hh:mm:ss.mmm" spellcheck="false" autocomplete="off" title="Type a time (e.g. 2026-10-26 09:30, 2026/10/26 09:30:15.250 or 10/26/2026:09:30:00) or pick one with the calendar button"><button type="button" class="time-pick" data-for="capi-to" title="Pick from a calendar" aria-label="Pick To from a calendar">📅</button><input type="datetime-local" class="time-picker" data-for="capi-to" step="0.001" tabindex="-1" aria-hidden="true"></span></label></span>
             <label class="check"><input type="checkbox" id="capi-insecure"> Accept a self-signed certificate</label>
             <span class="spacer"></span>
-            <button type="button" id="capi-run" class="primary" title="Log in to Splunk (Settings › Splunk), find the API calls of these sessions, mask them and compare them">Compare APIs</button>
+            <button type="button" id="capi-run" class="primary" title="Log in to Splunk (Settings › Splunk), find the API calls of these sessions, mask them and compare them">Compare Sessions</button>
           </div>
           <ol id="capi-status" class="splunk-status"></ol>
         </details>
         <details class="query-section" id="capi-query">
-          <summary>Query Setup <span class="hint">what Compare APIs sends to Splunk</span></summary>
+          <summary>Query Setup <span class="hint">what Session Comparer sends to Splunk</span></summary>
           <div id="capi-q0" hidden>
             <div class="sub-head first">Latest sessions query <span class="hint">runs first; its session IDs go into the queries below</span></div>
             <div class="preview-bar query-bar">
@@ -357,7 +357,7 @@
 
       <div class="pane" id="pane-capi-results" role="tabpanel" aria-labelledby="tab-capi-results" hidden>
         <div class="flow-bar">
-          <span class="hint" id="capi-results-info">No result yet: run Compare APIs in Compare APIs › Query.</span>
+          <span class="hint" id="capi-results-info">No result yet: run Compare Sessions in Session Comparer › Query.</span>
           <span class="spacer"></span>
           <label class="check"><input type="checkbox" id="capi-diff-only" checked> Differences only</label>
           <button type="button" id="capi-copy" disabled title="Copy the comparison (paste into Excel)">Copy</button>
